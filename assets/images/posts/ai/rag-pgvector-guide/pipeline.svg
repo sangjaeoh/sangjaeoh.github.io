@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="420" viewBox="0 0 1200 420"
+     role="img" aria-labelledby="title desc">
+  <title id="title">pgvector 기본 RAG 4단계 파이프라인</title>
+  <desc id="desc">ingest.py가 위키 문서 12건을 500자 단위로 청킹하고 multilingual-e5-small로 384차원 벡터를 생성해 PostgreSQL pgvector에 24개 청크로 적재한 뒤, ask_rag.py가 질문과 유사한 상위 4개 청크를 검색해 LiteLLM으로 근거 기반 답변을 생성하는 4단계 파이프라인입니다.</desc>
+
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", "Malgun Gothic", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Self-contained canvas for light and dark GitHub themes -->
+  <rect x="1" y="1" width="1198" height="418" rx="20" fill="#0D1117" stroke="#30363D" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="44" y="48" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="24" font-weight="700" fill="#F0F6FC">RAG 4단계 파이프라인</text>
+  <text x="1156" y="47" text-anchor="end" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="500" fill="#8B949E">ingest.py -&gt; pgvector -&gt; ask_rag.py</text>
+
+  <!-- Phase group headers -->
+  <g id="phase-headers">
+    <rect x="44" y="70" width="542" height="36" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+    <circle cx="64" cy="88" r="4.5" fill="#D29922"/>
+    <text x="78" y="94" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#D29922">INDEXING</text>
+    <text x="566" y="94" text-anchor="end" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="500" fill="#C9D1D9">ingest.py</text>
+
+    <rect x="614" y="70" width="542" height="36" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+    <circle cx="634" cy="88" r="4.5" fill="#3FB950"/>
+    <text x="648" y="94" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#3FB950">QUERY &amp; ANSWER</text>
+    <text x="1136" y="94" text-anchor="end" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="500" fill="#C9D1D9">ask_rag.py</text>
+  </g>
+
+  <!-- Step 1: Load & Chunk -->
+  <g id="step-1">
+    <rect x="44" y="124" width="258" height="256" rx="14" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+    <text x="64" y="158" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="700" fill="#58A6FF">STEP 01</text>
+    <text x="64" y="192" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="22" font-weight="700" fill="#F0F6FC">문서 로드와 청킹</text>
+    <line x1="64" y1="210" x2="282" y2="210" stroke="#21262D" stroke-width="1.5"/>
+    <text x="64" y="244" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">위키 마크다운 12건 로드</text>
+    <text x="64" y="276" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">최대 500자 단위 분할</text>
+    <text x="64" y="308" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">인접 청크 80자 겹침</text>
+    <rect x="64" y="328" width="218" height="34" rx="8" fill="#0D1117" stroke="#30363D" stroke-width="1"/>
+    <text x="173" y="351" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#79C0FF">source, category</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="302" y1="252" x2="320" y2="252" stroke="#D29922" stroke-width="2"/>
+  <polygon points="318,246 318,258 328,252" fill="#D29922"/>
+
+  <!-- Step 2: Embed & Store -->
+  <g id="step-2">
+    <rect x="328" y="124" width="258" height="256" rx="14" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+    <text x="348" y="158" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="700" fill="#D29922">STEP 02</text>
+    <text x="348" y="192" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="22" font-weight="700" fill="#F0F6FC">임베딩과 적재</text>
+    <line x1="348" y1="210" x2="566" y2="210" stroke="#21262D" stroke-width="1.5"/>
+    <text x="348" y="244" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#D29922">e5-small (384d)</text>
+    <text x="348" y="276" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">passage: 접두사 + L2</text>
+    <text x="348" y="308" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">테이블 초기화 후 적재</text>
+    <rect x="348" y="328" width="218" height="34" rx="8" fill="#0D1117" stroke="#30363D" stroke-width="1"/>
+    <text x="457" y="351" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#D29922">pgvector 24 chunks</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="586" y1="252" x2="606" y2="252" stroke="#58A6FF" stroke-width="2"/>
+  <polygon points="604,246 604,258 614,252" fill="#58A6FF"/>
+
+  <!-- Step 3: Vector Search -->
+  <g id="step-3">
+    <rect x="614" y="124" width="258" height="256" rx="14" fill="#161B22" stroke="#58A6FF" stroke-width="1.5"/>
+    <text x="634" y="158" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="700" fill="#58A6FF">STEP 03</text>
+    <text x="634" y="192" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="22" font-weight="700" fill="#F0F6FC">유사 청크 검색</text>
+    <line x1="634" y1="210" x2="852" y2="210" stroke="#21262D" stroke-width="1.5"/>
+    <text x="634" y="244" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">query: 접두사로 임베딩</text>
+    <text x="634" y="276" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">코사인 유사도 비교</text>
+    <text x="634" y="308" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">관련 청크 상위 4건 추출</text>
+    <rect x="634" y="328" width="218" height="34" rx="8" fill="#0D1117" stroke="#58A6FF" stroke-width="1"/>
+    <text x="743" y="351" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#79C0FF">Top-4 (k=4)</text>
+  </g>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="872" y1="252" x2="890" y2="252" stroke="#3FB950" stroke-width="2"/>
+  <polygon points="888,246 888,258 898,252" fill="#3FB950"/>
+
+  <!-- Step 4: Grounded Generation -->
+  <g id="step-4">
+    <rect x="898" y="124" width="258" height="256" rx="14" fill="#132030" stroke="#3FB950" stroke-width="1.5"/>
+    <text x="918" y="158" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="700" fill="#3FB950">STEP 04</text>
+    <text x="918" y="192" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="22" font-weight="700" fill="#F0F6FC">근거 기반 생성</text>
+    <line x1="918" y1="210" x2="1136" y2="210" stroke="#21262D" stroke-width="1.5"/>
+    <text x="918" y="244" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">[문서 | 출처] 헤더 조합</text>
+    <text x="918" y="276" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#3FB950">LiteLLM (temp 0.0)</text>
+    <text x="918" y="308" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">근거 내 사실만 인용</text>
+    <rect x="918" y="328" width="218" height="34" rx="8" fill="#0D1117" stroke="#3FB950" stroke-width="1"/>
+    <text x="1027" y="351" text-anchor="middle" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" font-weight="600" fill="#3FB950">출처 답변 / 미확인 거절</text>
+  </g>
+</svg>

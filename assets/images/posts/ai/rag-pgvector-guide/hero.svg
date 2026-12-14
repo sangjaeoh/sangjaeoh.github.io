@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="380" viewBox="0 0 1200 380"
+     role="img" aria-labelledby="title desc">
+  <title id="title">PostgreSQL pgvector 기반 기본 RAG 파이프라인</title>
+  <desc id="desc">monomarket_wiki 마크다운 문서 12건을 500자 단위로 청킹하고 ingest.py가 multilingual-e5-small로 384차원 벡터를 생성해 PostgreSQL pgvector monomarket_wiki_chunks 테이블에 24개 청크로 적재한 뒤, ask_rag.py가 상위 4개 청크를 검색해 LiteLLM으로 근거 기반 답변을 생성하는 파이프라인입니다.</desc>
+
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", "Malgun Gothic", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Self-contained canvas for light and dark GitHub themes -->
+  <rect x="1" y="1" width="1198" height="378" rx="20" fill="#0D1117" stroke="#30363D" stroke-width="1.5"/>
+
+  <!-- Left: Project identity and core value -->
+  <g id="title-block">
+    <text x="52" y="76" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="600" letter-spacing="0.8" fill="#58A6FF">PGVECTOR RAG PIPELINE</text>
+    <text x="52" y="142" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="48" font-weight="700" fill="#F0F6FC">pgvector 기본 RAG</text>
+    <text x="52" y="196" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="21" font-weight="400" fill="#C9D1D9">위키 문서를 pgvector에 저장해 유사 청크를 찾고</text>
+    <text x="52" y="230" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="21" font-weight="400" fill="#C9D1D9">검색된 근거만으로 출처 포함 답변을 생성합니다.</text>
+
+    <g id="tech-pills" transform="translate(52 286)">
+      <rect x="0" y="0" width="114" height="36" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <text x="57" y="23" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="600" fill="#58A6FF">pgvector</text>
+
+      <rect x="126" y="0" width="112" height="36" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <text x="182" y="23" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="600" fill="#D29922">e5-small</text>
+
+      <rect x="250" y="0" width="122" height="36" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <text x="311" y="23" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="500" fill="#C9D1D9">LangChain</text>
+
+      <rect x="384" y="0" width="104" height="36" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <text x="436" y="23" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="600" fill="#3FB950">LiteLLM</text>
+    </g>
+  </g>
+
+  <line x1="564" y1="38" x2="564" y2="342" stroke="#21262D" stroke-width="1.5"/>
+
+  <!-- Right: Indexing, pgvector storage, and grounded Q&A flow -->
+  <g id="project-proof">
+    <!-- Stage 1: Wiki documents -->
+    <rect x="592" y="34" width="560" height="64" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+    <circle cx="616" cy="56" r="5" fill="#58A6FF"/>
+    <text x="632" y="62" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="20" font-weight="700" fill="#F0F6FC">monomarket_wiki/*.md</text>
+    <text x="1132" y="62" text-anchor="end" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" font-weight="600" fill="#79C0FF">12개 문서</text>
+    <text x="632" y="86" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">500자 청킹(80자 겹침), source/category 추출</text>
+
+    <!-- Connector 1 -> 2 -->
+    <line x1="872" y1="98" x2="872" y2="110" stroke="#D29922" stroke-width="2"/>
+    <polygon points="866,108 878,108 872,116" fill="#D29922"/>
+
+    <!-- Stage 2: Embedding & indexing -->
+    <rect x="592" y="116" width="560" height="64" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+    <circle cx="616" cy="138" r="5" fill="#D29922"/>
+    <text x="632" y="144" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="20" font-weight="700" fill="#F0F6FC">ingest.py</text>
+    <text x="1132" y="144" text-anchor="end" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#D29922">passage: -&gt; 384d</text>
+    <text x="632" y="168" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">multilingual-e5-small 임베딩 생성</text>
+
+    <!-- Connector 2 -> 3 -->
+    <line x1="872" y1="180" x2="872" y2="192" stroke="#58A6FF" stroke-width="2"/>
+    <polygon points="866,190 878,190 872,198" fill="#58A6FF"/>
+
+    <!-- Stage 3: PostgreSQL pgvector table -->
+    <rect x="592" y="198" width="560" height="64" rx="12" fill="#161B22" stroke="#58A6FF" stroke-width="1.5"/>
+    <circle cx="616" cy="220" r="5" fill="#58A6FF"/>
+    <text x="632" y="226" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="20" font-weight="700" fill="#58A6FF">monomarket_wiki_chunks</text>
+    <text x="1132" y="226" text-anchor="end" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" font-weight="600" fill="#79C0FF">24개 청크</text>
+    <text x="632" y="250" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" fill="#C9D1D9">vector(384) | source | category</text>
+
+    <!-- Connector 3 -> 4 -->
+    <line x1="872" y1="262" x2="872" y2="274" stroke="#3FB950" stroke-width="2"/>
+    <polygon points="866,272 878,272 872,280" fill="#3FB950"/>
+
+    <!-- Stage 4: Retrieval & Grounded generation -->
+    <rect x="592" y="280" width="560" height="64" rx="12" fill="#132030" stroke="#3FB950" stroke-width="1.5"/>
+    <circle cx="616" cy="302" r="5" fill="#3FB950"/>
+    <text x="632" y="308" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="20" font-weight="700" fill="#3FB950">ask_rag.py</text>
+    <text x="1132" y="308" text-anchor="end" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#3FB950">query: Top-4 -&gt; LLM</text>
+    <text x="632" y="332" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" fill="#C9D1D9">근거 기반 출처 답변, 문서 외 질문 거절</text>
+  </g>
+</svg>
