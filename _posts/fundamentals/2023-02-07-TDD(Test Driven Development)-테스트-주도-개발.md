@@ -1,8 +1,8 @@
 ---
 layout: single
 title: "TDD(Test Driven Development) - 테스트 주도 개발"
-categories: [Insight]
-tag: [Insight, Test, TDD]
+categories: [Fundamentals]
+tag: [Test, TDD]
 author_profile: true
 toc: true
 toc_sticky: true
@@ -19,7 +19,7 @@ image_directory: "tdd"
 
 
 # ⛹️‍♀️ TDD 개발 방법
-![TDD lifecycle](/assets/images/posts/insight/tdd/9d2d7f30-25c2-4ef7-ae08-e67eb8cf2bb5.png)
+![TDD lifecycle](/assets/images/posts/fundamentals/tdd/9d2d7f30-25c2-4ef7-ae08-e67eb8cf2bb5.png)
 
 1. 테스트 작성, 기능이 아직 구현되지 않았기 때문에 테스트가 실패한다.
 2. 테스트를 성공하도록 프로덕션 코드 작성

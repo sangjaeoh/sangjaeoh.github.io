@@ -9,7 +9,7 @@ main:
 
 
 docs:
-  - title: "Stack"
+  - title: "Tech"
     children:
       - title: "AI"
         url: /categories/ai
@@ -17,26 +17,28 @@ docs:
       - title: "Docker"
         url: /categories/docker
         category: "Docker"
-      - title: "Insight"
-        url: /categories/insight
-        category: "Insight"
+      - title: "Fundamentals"
+        url: /categories/fundamentals
+        category: "Fundamentals"
       - title: "Java"
         url: /categories/java
         category: "Java"
-      - title: "kubernetes"
+      - title: "Kubernetes"
         url: /categories/kubernetes
         category: "Kubernetes"
+      - title: "Spring"
+        url: /categories/spring
+        category: "Spring"
+
+  - title: "Tools"
+    children:
       - title: "Mac"
         url: /categories/mac
         category: "Mac"
       - title: "Markdown"
         url: /categories/markdown
         category: "Markdown"
-      - title: "Spring"
-        url: /categories/spring
-        category: "Spring"
 
-  
   - title: "ETC"
     children:
       - title: "책"

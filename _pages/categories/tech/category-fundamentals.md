@@ -1,7 +1,7 @@
 ---
-title: "Insight"
+title: "Fundamentals"
 layout: archive
-permalink: categories/insight
+permalink: categories/fundamentals
 author_profile: true
 sidebar_main: true
 sidebar:
@@ -9,5 +9,5 @@ sidebar:
 ---
 
 
-{% assign posts = site.categories['Insight'] %}
+{% assign posts = site.categories['Fundamentals'] %}
 {% for post in posts %} {% include archive-single.html type=page.entries_layout %} {% endfor %}

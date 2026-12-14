@@ -1,8 +1,8 @@
 ---
 layout: single
 title: "Test Double"
-categories: [Insight]
-tag: [Insight, Test, TestDobule]
+categories: [Fundamentals]
+tag: [Test, TestDouble]
 author_profile: true
 toc: true
 toc_sticky: true
@@ -28,7 +28,7 @@ toc_sticky: true
 
 
 # 📖 테스트 더블 종류
-![TestDouble](/assets/images/posts/insight/20230212/e7604428-37a2-4e06-9dd4-35e3dc4e7d77.png)
+![TestDouble](/assets/images/posts/fundamentals/20230212/e7604428-37a2-4e06-9dd4-35e3dc4e7d77.png)
 테스트 더블은 크게 `Dummy`, `Fake`, `Stub`, `Spy`, `Mock`으로 나눈다.
 
 
