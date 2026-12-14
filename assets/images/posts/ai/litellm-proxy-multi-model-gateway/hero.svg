@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="380" viewBox="0 0 1200 380"
+     role="img" aria-labelledby="title desc">
+  <title id="title">LiteLLM Proxy 게이트웨이 구조</title>
+  <desc id="desc">llm_gateway.py가 OpenAI 호환 API로 요청을 보내면 LiteLLM Proxy가 smart 모델 실패 시 로컬 Ollama 모델로 자동 전환하는 구성도입니다.</desc>
+
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Self-contained canvas for light and dark GitHub themes -->
+  <rect x="1" y="1" width="1198" height="378" rx="20" fill="#0D1117" stroke="#30363D" stroke-width="1.5"/>
+
+  <!-- Left: Project identity and core value -->
+  <g id="title-block">
+    <text x="52" y="76" class="mono" font-size="16" font-weight="600" letter-spacing="0.8" fill="#58A6FF">LLM GATEWAY / OPENAI-COMPATIBLE</text>
+    <text x="52" y="140" class="sans" font-size="50" font-weight="700" fill="#F0F6FC">LiteLLM Proxy</text>
+    <text x="52" y="194" class="sans" font-size="22" font-weight="400" fill="#C9D1D9">하나의 API 주소로 여러 LLM을 호출하고</text>
+    <text x="52" y="228" class="sans" font-size="22" font-weight="400" fill="#C9D1D9">장애 시 로컬 모델로 자동 전환합니다.</text>
+
+    <g id="tech-pills" transform="translate(52 286)">
+      <rect x="0" y="0" width="112" height="36" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <text x="56" y="23" text-anchor="middle" class="mono" font-size="16" font-weight="600" fill="#58A6FF">:4000/v1</text>
+
+      <rect x="124" y="0" width="128" height="36" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <text x="188" y="23" text-anchor="middle" class="mono" font-size="16" font-weight="500" fill="#C9D1D9">ChatOpenAI</text>
+
+      <rect x="264" y="0" width="108" height="36" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <text x="318" y="23" text-anchor="middle" class="mono" font-size="16" font-weight="500" fill="#C9D1D9">Pydantic</text>
+
+      <rect x="384" y="0" width="96" height="36" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <text x="432" y="23" text-anchor="middle" class="mono" font-size="16" font-weight="600" fill="#3FB950">Ollama</text>
+    </g>
+  </g>
+
+  <line x1="588" y1="44" x2="588" y2="336" stroke="#21262D" stroke-width="1.5"/>
+
+  <!-- Right: Routing and fallback topology -->
+  <g id="project-proof">
+    <!-- Row 1: Client script -->
+    <rect x="610" y="44" width="542" height="64" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+    <text x="632" y="83" class="mono" font-size="20" font-weight="700" fill="#F0F6FC">llm_gateway.py</text>
+    <text x="1130" y="83" text-anchor="end" class="mono" font-size="18" font-weight="500" fill="#58A6FF">ChatOpenAI -&gt; :4000/v1</text>
+
+    <!-- Connector: Client -> Proxy -->
+    <line x1="881" y1="108" x2="881" y2="136" stroke="#58A6FF" stroke-width="2"/>
+    <polygon points="875,134 887,134 881,144" fill="#58A6FF"/>
+
+    <!-- Row 2: Gateway -->
+    <rect x="610" y="144" width="542" height="66" rx="12" fill="#132030" stroke="#58A6FF" stroke-width="1.5"/>
+    <text x="632" y="185" class="sans" font-size="22" font-weight="700" fill="#F0F6FC">LiteLLM Proxy</text>
+    <text x="1130" y="184" text-anchor="end" class="mono" font-size="18" font-weight="500" fill="#79C0FF">litellm_config.yaml</text>
+
+    <!-- Connectors: Proxy -> Models -->
+    <line x1="724" y1="210" x2="724" y2="242" stroke="#58A6FF" stroke-width="2"/>
+    <polygon points="718,240 730,240 724,250" fill="#58A6FF"/>
+
+    <line x1="1037" y1="210" x2="1037" y2="242" stroke="#3FB950" stroke-width="2"/>
+    <polygon points="1031,240 1043,240 1037,250" fill="#3FB950"/>
+
+    <!-- Row 3 Left: smart model -->
+    <rect x="610" y="250" width="228" height="82" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+    <circle cx="632" cy="278" r="5" fill="#58A6FF"/>
+    <text x="646" y="285" class="mono" font-size="20" font-weight="700" fill="#F0F6FC">smart</text>
+    <text x="630" y="315" class="mono" font-size="18" fill="#8B949E">gemini</text>
+
+    <!-- Fallback edge: smart -> local -->
+    <line x1="838" y1="292" x2="914" y2="292" stroke="#D29922" stroke-width="2" stroke-dasharray="6 4"/>
+    <polygon points="912,286 912,298 922,292" fill="#D29922"/>
+    <text x="880" y="280" text-anchor="middle" class="mono" font-size="16" font-weight="600" fill="#D29922">fallback</text>
+
+    <!-- Row 3 Right: local model -->
+    <rect x="922" y="250" width="230" height="82" rx="12" fill="#161B22" stroke="#3FB950" stroke-width="1.5"/>
+    <circle cx="944" cy="278" r="5" fill="#3FB950"/>
+    <text x="958" y="285" class="mono" font-size="20" font-weight="700" fill="#3FB950">local</text>
+    <text x="1134" y="284" text-anchor="end" class="mono" font-size="16" fill="#8B949E">Ollama</text>
+    <text x="942" y="315" class="mono" font-size="18" fill="#C9D1D9">qwen</text>
+  </g>
+</svg>
