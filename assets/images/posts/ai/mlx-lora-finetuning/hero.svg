@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="380" viewBox="0 0 1200 380"
+     role="img" aria-labelledby="title desc">
+  <title id="title">MLX LoRA 학습 및 비교 파이프라인</title>
+  <desc id="desc">train.jsonl 98건, valid.jsonl 11건, Qwen2.5-3B-Instruct-4bit 모델, lora_config.yaml을 입력해 mlx_lm lora로 전체 파라미터의 0.216%만 학습(rank 8, iters 150, mask_prompt)하여 adapters/에 저장하고, mlx_lm fuse로 fused_model/에 병합한 뒤 compare_before_after.py로 미학습 6문항의 전후 응답을 비교하는 흐름도입니다.</desc>
+
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", "Malgun Gothic", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Self-contained canvas for light and dark GitHub themes -->
+  <rect x="1" y="1" width="1198" height="378" rx="20" fill="#0D1117" stroke="#30363D" stroke-width="1.5"/>
+
+  <!-- Left: Project identity and core value -->
+  <g id="title-block">
+    <text x="52" y="76" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="600" letter-spacing="0.8" fill="#58A6FF">MLX LORA FINE-TUNING</text>
+    <text x="52" y="142" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="46" font-weight="700" fill="#F0F6FC">MLX LoRA 학습 및 비교</text>
+    <text x="52" y="196" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="21" font-weight="400" fill="#C9D1D9">로컬에서 LoRA 어댑터를 학습해 병합하고</text>
+    <text x="52" y="230" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="21" font-weight="400" fill="#C9D1D9">미학습 6문항으로 전후 응답을 비교합니다.</text>
+
+    <g id="tech-pills" transform="translate(52 286)">
+      <rect x="0" y="0" width="96" height="36" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <text x="48" y="23" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="600" fill="#58A6FF">mlx-lm</text>
+
+      <rect x="108" y="0" width="132" height="36" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <text x="174" y="23" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="500" fill="#C9D1D9">Qwen2.5-3B</text>
+
+      <rect x="252" y="0" width="84" height="36" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <text x="294" y="23" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="600" fill="#D29922">4-bit</text>
+
+      <rect x="348" y="0" width="84" height="36" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.2"/>
+      <text x="390" y="23" text-anchor="middle" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="16" font-weight="600" fill="#3FB950">LoRA</text>
+    </g>
+  </g>
+
+  <line x1="564" y1="38" x2="564" y2="342" stroke="#21262D" stroke-width="1.5"/>
+
+  <!-- Right: Local MLX LoRA training, fuse, and Before/After evaluation pipeline -->
+  <g id="project-proof">
+    <!-- Stage 1 Left: Dataset inputs -->
+    <rect x="592" y="31" width="228" height="66" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+    <circle cx="612" cy="52" r="4.5" fill="#58A6FF"/>
+    <text x="626" y="58" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="700" fill="#F0F6FC">train.jsonl</text>
+    <text x="804" y="58" text-anchor="end" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#79C0FF">98</text>
+    <circle cx="612" cy="77" r="4.5" fill="#8B949E"/>
+    <text x="626" y="83" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#C9D1D9">valid.jsonl</text>
+    <text x="804" y="83" text-anchor="end" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#8B949E">11</text>
+
+    <!-- Stage 1 Right: Base model and LoRA config -->
+    <rect x="832" y="31" width="320" height="66" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+    <circle cx="852" cy="52" r="4.5" fill="#D29922"/>
+    <text x="866" y="58" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="700" fill="#F0F6FC">Qwen2.5-3B-Instruct-4bit</text>
+    <text x="866" y="83" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="500" fill="#C9D1D9">lora_config.yaml</text>
+
+    <!-- Connectors 1 -> 2 -->
+    <line x1="706" y1="97" x2="706" y2="109" stroke="#58A6FF" stroke-width="2"/>
+    <polygon points="700,107 712,107 706,115" fill="#58A6FF"/>
+
+    <line x1="992" y1="97" x2="992" y2="109" stroke="#D29922" stroke-width="2"/>
+    <polygon points="986,107 998,107 992,115" fill="#D29922"/>
+
+    <!-- Stage 2: LoRA training -->
+    <rect x="592" y="115" width="560" height="66" rx="12" fill="#161B22" stroke="#58A6FF" stroke-width="1.5"/>
+    <circle cx="616" cy="136" r="5" fill="#58A6FF"/>
+    <text x="632" y="142" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="20" font-weight="700" fill="#F0F6FC">mlx_lm lora</text>
+    <text x="1132" y="142" text-anchor="end" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#79C0FF">-&gt; adapters/</text>
+    <text x="632" y="167" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="400" fill="#C9D1D9">rank 8, iters 150, mask_prompt</text>
+    <text x="1132" y="167" text-anchor="end" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" font-weight="600" fill="#79C0FF">0.216% 학습</text>
+
+    <!-- Connector 2 -> 3 -->
+    <line x1="872" y1="181" x2="872" y2="193" stroke="#58A6FF" stroke-width="2"/>
+    <polygon points="866,191 878,191 872,199" fill="#58A6FF"/>
+
+    <!-- Stage 3: Adapter fuse -->
+    <rect x="592" y="199" width="560" height="66" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
+    <circle cx="616" cy="220" r="5" fill="#D29922"/>
+    <text x="632" y="226" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="20" font-weight="700" fill="#F0F6FC">mlx_lm fuse</text>
+    <text x="1132" y="226" text-anchor="end" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="18" font-weight="600" fill="#D29922">-&gt; fused_model/</text>
+    <text x="632" y="251" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" font-weight="400" fill="#C9D1D9">4-bit 원본 모델과 LoRA 어댑터 병합</text>
+
+    <!-- Connector 3 -> 4 -->
+    <line x1="872" y1="265" x2="872" y2="277" stroke="#3FB950" stroke-width="2"/>
+    <polygon points="866,275 878,275 872,283" fill="#3FB950"/>
+
+    <!-- Stage 4: Before / After comparison -->
+    <rect x="592" y="283" width="560" height="66" rx="12" fill="#132030" stroke="#3FB950" stroke-width="1.5"/>
+    <circle cx="616" cy="304" r="5" fill="#3FB950"/>
+    <text x="632" y="310" class="mono" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="20" font-weight="700" fill="#3FB950">compare_before_after.py</text>
+    <text x="1132" y="310" text-anchor="end" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" font-weight="600" fill="#3FB950">미학습 6문항</text>
+    <text x="632" y="335" class="sans" font-family="-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif" font-size="18" font-weight="400" fill="#C9D1D9">원본(Before) vs 병합 모델(After) 응답 비교</text>
+  </g>
+</svg>
