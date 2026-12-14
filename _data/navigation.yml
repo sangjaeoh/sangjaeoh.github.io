@@ -11,6 +11,9 @@ main:
 docs:
   - title: "Stack"
     children:
+      - title: "AI"
+        url: /categories/ai
+        category: "AI"
       - title: "Docker"
         url: /categories/docker
         category: "Docker"
