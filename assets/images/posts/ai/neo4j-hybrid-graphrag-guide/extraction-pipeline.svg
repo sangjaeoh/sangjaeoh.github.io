@@ -2,7 +2,7 @@
      width="960" height="392" viewBox="0 0 960 392"
      role="img" aria-labelledby="title desc">
   <title id="title">온톨로지 제약 기반 자동 지식 추출과 Neo4j 엔티티 벡터 인덱싱 파이프라인</title>
-  <desc id="desc">상단 EXTRACT 단계는 모노마켓 위키 12편과 3클래스 5관계 ontology.yaml을 로드해 LLMGraphTransformer로 트리플을 추출하고, 도메인 정렬·표준 카테고리 어휘 정규화 및 SKU 기준 엔티티 통합을 수행합니다. 하단 INDEX 단계는 정제된 GraphDocument를 Neo4j에 적재하고 표준 SUBCLASS_OF 계층 7건을 보강한 뒤, 엔티티와 1홉 관계 요약을 e5-small 384차원 벡터로 임베딩해 entity_embeddings 벡터 인덱스를 생성합니다.</desc>
+  <desc id="desc">상단 EXTRACT 단계는 모노마켓 위키 12편과 3클래스 5관계 ontology.yaml을 로드해 LLMGraphTransformer로 트리플을 추출하고, 관계 방향 교정·표준 카테고리 어휘 정규화 및 상품 모델코드 기준 엔티티 통합을 수행합니다. 하단 INDEX 단계는 정제된 GraphDocument를 Neo4j에 적재하고 표준 SUBCLASS_OF 상위 분류 계층 7건을 보강한 뒤, 엔티티와 1홉 관계 요약을 e5-small 384차원 벡터로 임베딩해 entity_embeddings 벡터 인덱스를 생성합니다.</desc>
 
   <defs>
     <style>
@@ -49,7 +49,7 @@
     <!-- Step E4 -->
     <rect x="726" y="74" width="192" height="78" rx="8" fill="#EEF7FA" stroke="#2F7D95" stroke-width="1.5"/>
     <text x="822" y="105" text-anchor="middle" class="sans" font-size="17" font-weight="700" fill="#1E293B">4. 엔티티 통합</text>
-    <text x="822" y="131" text-anchor="middle" class="sans" font-size="15" fill="#2F7D95">SKU 통합 · 라벨 우선순위</text>
+    <text x="822" y="131" text-anchor="middle" class="sans" font-size="15" fill="#2F7D95">모델코드 통합 · 라벨 단일화</text>
   </g>
 
   <!-- Row 2: Neo4j Loading & Entity Vector Indexing -->
@@ -70,7 +70,7 @@
 
     <!-- Step I2 -->
     <rect x="270" y="278" width="192" height="78" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
-    <text x="366" y="309" text-anchor="middle" class="sans" font-size="17" font-weight="700" fill="#1E293B">2. TBox 계층 보강</text>
+    <text x="366" y="309" text-anchor="middle" class="sans" font-size="17" font-weight="700" fill="#1E293B">2. 상위 분류 계층 보강</text>
     <text x="366" y="335" text-anchor="middle" class="mono" font-size="14" fill="#64748B">SUBCLASS_OF 7건 MERGE</text>
 
     <line x1="462" y1="317" x2="488" y2="317" stroke="#2F7D95" stroke-width="1.8"/>

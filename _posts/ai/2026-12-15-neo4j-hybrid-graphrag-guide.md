@@ -1,6 +1,6 @@
 ---
 title: "Neo4j 기반 자동 지식 추출과 Hybrid GraphRAG"
-excerpt: "Step 1의 3클래스 온톨로지로 위키 12편을 Neo4j에 자동 추출하고 Vector RAG, Graph Traversal, Hybrid GraphRAG, Text-to-Cypher 4종을 실측 비교했습니다."
+excerpt: "온톨로지 3클래스·5관계로 위키 12편을 Neo4j에 자동 추출하고 Vector RAG, Graph 탐색, Hybrid GraphRAG, Text-to-Cypher 4종을 질문 5건으로 비교했습니다."
 categories:
   - AI
 tags:
@@ -9,38 +9,60 @@ tags:
   - Ontology
   - LangChain
 date: 2026-12-15 17:11:00 +0900
+last_modified_at: 2026-12-16 00:05:12 +0900
 toc: true
 toc_sticky: true
 toc_label: "목차"
 series: llm
 ---
 
-## 1. 지식 추출과 GraphRAG 설계
+## 1. 왜 Vector RAG에 지식 그래프를 결합하는가
 
-### 1.1 온톨로지 제약 트리플 파이프라인
+### 1.1 수동 온톨로지에서 자동 지식 추출로
 
-LLM에게 스키마 제약 없이 자유 추출을 맡기면 같은 상품이 문서마다 다른 라벨과 이름으로 쪼개져 그래프 탐색이 깨집니다. `ontology.yaml`의 3클래스·5관계를 추출 제약으로 넘겨 위키 12편에서 트리플을 뽑고, 후처리 정규화와 벡터 색인을 거쳐 검색용 그래프를 완성합니다.
+`pgvector`와 CrossEncoder를 쓰는 Vector RAG는 질문과 표현이 직접 겹치는 문서에서 판매가나 출고 마감 시각 같은 본문 수치를 잘 찾습니다. 반면 여러 문서에 흩어진 관계를 두 단계 이상 건너가야 하는 **멀티홉 질문**이나 저장소 전체 상품을 빠짐없이 세는 **전수 집계**에서는 상위 4개 청크 창에 막혀 정답 근거가 탈락합니다.
+
+반대로 LLM이 위키 본문에서 자동 추출한 지식 그래프는 Step 1의 수동 온톨로지와 달리 가격·배송비·최소 수량 같은 본문 속성을 채우지 않고 **노드 이름 `id`와 관계 경로만 저장**합니다. 따라서 그래프 단독 탐색으로는 수치 질문에 답하지 못하며, 그래프가 찾아낸 연관 엔티티로 `pgvector`를 다시 조회하는 **Hybrid GraphRAG**가 필요합니다.
+
+이 실습은 Step 1의 모노마켓 도메인 스키마와 위키 상품 4종을 그대로 사용합니다.
+
+| 구분 | 구성 | 역할 |
+| --- | --- | --- |
+| 허용 클래스 3종 | `Category`, `PolicyRule`, `Product` | 표준 분류 8개, 출고·반품·쿠폰·B2B 정책, 상품 4종 |
+| 허용 관계 5종 | `SUBCLASS_OF`, `IN_CATEGORY`, `APPLIES_TO`, `OVERRIDES`, `TARGETS` | 분류 계층, 상품 소속, 정책 적용·덮어쓰기·직접 지정 |
+| 위키 상품 4종 | 전기포트 `MK-200`, 멀티충전기 `HT-65G`, 무선 이어버드 `HT-QB3`, 원두 세트 `FT-CB12` | 위키 12편과 `pgvector` 24개 청크가 공유하는 대상 |
+
+LLM에게 스키마 제약 없이 자유 추출을 맡기면 같은 상품이 문서마다 다른 라벨과 이름으로 쪼개져 그래프가 끊어집니다. `ontology.yaml`의 3클래스·5관계를 제약으로 넘겨 위키 12편에서 주체·관계·대상 묶음인 **트리플**을 추출한 뒤, 정규화와 벡터 색인을 거쳐 검색 가능한 그래프를 만듭니다.
 
 <figure>
   <img src="/assets/images/posts/ai/neo4j-hybrid-graphrag-guide/extraction-pipeline.svg"
-       alt="상단 EXTRACT 단계에서 위키 12편과 3클래스 5관계 온톨로지 스키마를 LLMGraphTransformer로 추출하고 관계 정렬과 SKU 엔티티 통합을 거친 뒤, 하단 INDEX 단계에서 Neo4j에 Document 12개와 표준 SUBCLASS_OF 계층 7건을 적재하고 e5-small 384차원 벡터로 엔티티 29개와 관계 39건의 entity_embeddings 인덱스를 생성하는 파이프라인">
+       alt="상단 EXTRACT 단계에서 위키 12편과 3클래스 5관계 온톨로지 스키마를 LLMGraphTransformer로 추출하고 관계 방향 교정과 모델코드 기반 엔티티 통합을 거친 뒤, 하단 INDEX 단계에서 Neo4j에 Document 12개와 표준 SUBCLASS_OF 상위 분류 계층 7건을 적재하고 e5-small 384차원 벡터로 엔티티 29개와 관계 39건의 entity_embeddings 인덱스를 생성하는 파이프라인">
 </figure>
 
-- **스키마 제약**: 허용 클래스 3종, 관계 5종, 표준 카테고리 8개를 프롬프트와 검증 규칙에 고정해 허위 라벨 생성을 막습니다.
-- **후처리와 색인**: 소형 모델의 관계 오추출과 문서별 상품명 분산을 정규화로 맞춘 뒤, 1홉 이웃 요약을 묶어 벡터 진입 정확도를 보강합니다.
+- **추출과 정제**: 허용 클래스·관계와 표준 분류 8개를 프롬프트에 고정한 뒤, 소형 모델이 뒤바꾼 관계 방향과 문서별 상품명 분산을 후처리로 바로잡습니다.
+- **계층 보강과 벡터 색인**: 위키 본문에 생략된 표준 분류 계층 `SUBCLASS_OF` 7건을 채워 넣고, 각 엔티티의 1홉 이웃 요약을 함께 임베딩해 384차원 코사인 인덱스를 만듭니다.
 
-### 1.2 4종 검색 전략 구조
+### 1.2 4종 검색 전략과 Hybrid 동작 예시
 
-자동 추출한 Neo4j 그래프와 기존 PostgreSQL `pgvector` 청크 테이블을 바탕으로 멀티홉·예외·집계 질문 5건에 네 전략을 대조합니다.
+자동 추출한 Neo4j 그래프와 기존 PostgreSQL `pgvector` 청크 24건을 바탕으로, 같은 질문 5건에 네 가지 검색·추론 전략을 대조합니다.
 
 <figure>
   <img src="/assets/images/posts/ai/neo4j-hybrid-graphrag-guide/graphrag-4-strategies.svg"
        alt="1번 Vector RAG의 pgvector Top-15와 CrossEncoder Top-4 리랭킹, 2번 VectorCypherRetriever의 Neo4j 벡터 Top-4 진입과 1~2홉 Cypher 확장, 3번 Hybrid GraphRAG의 그래프 이웃 발견 기반 pgvector 확장 검색, 4번 GraphCypherQAChain의 Few-shot 3예시 Cypher 생성과 Neo4j 직접 실행을 비교한 구조도">
 </figure>
 
-- **Vector RAG vs Graph Traversal**: Vector RAG는 문맥 점수가 낮은 멀티홉 문서를 놓치고, Graph Traversal은 노드 `id`만 있어 가격·수량 같은 본문 수치를 답하지 못합니다.
-- **Hybrid GraphRAG**: 그래프 탐색이 찾아낸 연관 엔티티로 `pgvector`를 추가 검색해 관계 경로와 원문 청크를 함께 전달합니다.
-- **Text-to-Cypher**: `COUNT` 집계에 강하지만 소형 모델에서는 Cypher 문법 오류나 `id` 불일치로 빈 결과가 나올 위험이 큽니다.
+| 전략 | 조회 대상 | 강점 | 한계 |
+| --- | --- | --- | --- |
+| 1. Vector RAG | `pgvector` 24청크 | 판매가·마감 시각 같은 본문 수치 정확 | Top-4 제한으로 멀티홉·전체 집계 누락 |
+| 2. Graph Traversal | Neo4j 벡터 + 1~2홉 탐색 | 문서에 흩어진 관계 경로를 안정 추적 | 노드 `id`만 있어 가격·수량 수치 부재 |
+| 3. Hybrid GraphRAG | Neo4j 이웃 + `pgvector` 확장 | 그래프가 찾은 누락 상품 문서를 재검색해 결합 | 컨텍스트가 길어져 소형 모델 합성 부담 증가 |
+| 4. Text-to-Cypher | Neo4j Cypher 직접 실행 | `MATCH`·`COUNT` 전수 집계에 강함 | 스키마·`id` 문구 불일치와 문법 오류에 민감 |
+
+**Hybrid GraphRAG 동작 흐름 예시: B2B 단체 주문 대상 상품 조회**
+
+1. **Vector RAG 단독**: 질문 표현과 겹치는 입점사·이어버드·기획전 청크 4건만 잡아 한빛테크 2종만 찾고, 기업 선물 대상인 전기포트 `MK-200` 문서를 놓칩니다.
+2. **그래프 탐색**: Neo4j에서 질문과 가까운 정책 노드를 찾은 뒤 1~2홉 관계를 따라가 질문에 직접 나오지 않은 상품 `MK-200`을 이웃 엔티티로 발견합니다.
+3. **Hybrid 확장**: 기존 상위 청크 3건은 그대로 두고, 새로 찾은 이웃 엔티티로 `pgvector`를 한 번 더 검색해 전기포트 상품 청크를 추가 합류시킵니다.
 
 ---
 
@@ -58,12 +80,12 @@ docker compose -f infra/docker-compose.yml --env-file .env --profile graph up -d
 docker compose -f infra/docker-compose.yml --env-file .env --profile graph ps
 ```
 
-- `monomarket_wiki_chunks`: Vector RAG와 Hybrid GraphRAG가 조회할 PostgreSQL `pgvector` 24개 청크 테이블이 먼저 적재되어 있어야 합니다.
-- `neo4j:5-community`: 단일 DB를 사용하므로 `extract_graph.py`를 실행하면 Step 1의 수동 그래프를 비우고 위키 자동 추출 그래프로 교체합니다.
+- `monomarket_wiki_chunks`: Part 3에서 적재한 PostgreSQL `pgvector` 24개 청크 테이블을 읽기 전용으로 재사용합니다.
+- `neo4j:5-community`: 단일 DB를 공유하므로 `extract_graph.py`를 실행하면 Step 1의 수동 그래프를 비우고 위키 자동 추출 그래프로 교체합니다.
 
 ### 2.2 런타임 저장소와 디렉터리 트리
 
-PostgreSQL 청크 테이블은 읽기 전용으로 재사용하고, Neo4j에는 추출 그래프와 `entity_embeddings` 벡터 인덱스를 새로 적재합니다.
+PostgreSQL 청크 테이블은 그대로 두고, Neo4j에는 추출 그래프와 `entity_embeddings` 벡터 인덱스를 새로 적재합니다.
 
 ```text
 ai-engineering-lab/
@@ -87,7 +109,7 @@ ai-engineering-lab/
 
 ### 3.1 추가 라이브러리 설치
 
-Step 1 패키지에 더해 추출, GraphRAG 검색, `pgvector` 리랭킹용 패키지 8종을 추가합니다.
+Step 1 패키지에 더해 자동 추출, GraphRAG 검색, `pgvector` 리랭킹용 패키지 8종을 추가합니다.
 
 | 패키지 | 역할 |
 | --- | --- |
@@ -110,9 +132,9 @@ uv add langchain-core langchain-openai langchain-neo4j neo4j-graphrag \
 uv sync
 ```
 
-### 3.2 스키마 로드와 LLM 트리플 변환
+### 3.2 스키마 로드와 LLM 트리플 추출
 
-`extract_graph.py`는 `ontology.yaml`의 클래스·관계 규약과 표준 카테고리 어휘를 읽어 `LLMGraphTransformer`에 넘깁니다.
+`extract_graph.py`는 먼저 `ontology.yaml`에서 허용 클래스 3종, 허용 관계 5종, 표준 카테고리 8개, 상위 분류 계층 `SUBCLASS_OF` 7건을 읽습니다. 그다음 위키 12편을 한 편씩 `LLMGraphTransformer`에 넘겨 JSON 배열 형태의 트리플로 뽑아냅니다.
 
 ```python
 # part-04-ontology/step-02-hybrid-graphrag/extract_graph.py
@@ -177,13 +199,23 @@ def extract_graph_documents(
     return resolve_entities(graph_docs, allowed_rel_set)
 ```
 
-- `ignore_tool_usage=True, strict_mode=False`: 함수 호출 대신 JSON 배열 프롬프트로 트리플을 뽑고, 엄격 필터링을 꺼 `normalize_graph_document()`가 관계 방향 오추출과 어휘 변형을 보정할 여지를 남깁니다.
+- `ignore_tool_usage=True`: 함수 호출 지원이 약한 소형 로컬 모델에서도 안정적으로 추출하도록 JSON 배열 프롬프트 방식을 씁니다.
+- `strict_mode=False`: 스키마가 살짝 어긋난 트리플을 즉시 버리지 않고, 다음 단계 `normalize_graph_document()`가 관계 방향을 교정할 여지를 남깁니다.
 
-### 3.3 관계 방향 정렬과 SKU 통합
+### 3.3 관계 방향 교정과 상품명 통합
 
-문서별 추출 결과는 `normalize_graph_document()`에서 어휘와 관계 방향을 맞추고, `resolve_entities()`가 전체 문서의 같은 상품 모델코드를 하나로 합칩니다.
+3B 소형 모델은 정책의 대상이 상품인지 카테고리인지 헷갈려 `APPLIES_TO`와 `TARGETS`를 자주 뒤바꾸고, 같은 상품도 문서마다 `MK-200`과 전체 상품명으로 제각각 뽑습니다. 후처리 단계에서는 자주 깨지는 세 가지 패턴을 바로잡습니다.
+
+| 소형 모델 오추출 패턴 | 후처리 보정 규칙 |
+| --- | --- |
+| `PolicyRule -[:APPLIES_TO]-> Product` | 도착이 상품이므로 `TARGETS`로 교정 |
+| `PolicyRule -[:TARGETS]-> Category` | 도착이 분류이므로 `APPLIES_TO`로 교정 |
+| `MK-200`, `모노 무선 온도조절 전기포트 (MK-200)` 분산 | 같은 모델코드 중 가장 긴 대표 상품명으로 통합 |
 
 ```python
+SKU_RE = re.compile(r"\b([A-Z]{2,4}-[A-Z0-9]{2,6})\b")
+LABEL_PRIORITY = ["Product", "PolicyRule", "Category"]
+
 def normalize_graph_document(
     graph_doc: GraphDocument,
     allowed_nodes: list[str],
@@ -198,7 +230,7 @@ def normalize_graph_document(
         dst_type = label_map.get(rel.target.type.lower(), rel.target.type)
         rel_type = rel.type.upper()
 
-        # 정책 -> 상품/카테고리 관계가 서로 바뀌어 추출된 경우 온톨로지 도메인·레인지로 정렬
+        # 정책 -> 상품/카테고리 관계가 서로 바뀌어 추출된 경우 허용 출발·도착 클래스로 정렬
         if rel_type == "APPLIES_TO" and src_type == "PolicyRule" and dst_type == "Product":
             rel_type = "TARGETS"
         elif rel_type == "TARGETS" and src_type == "PolicyRule" and dst_type == "Category":
@@ -208,7 +240,7 @@ def normalize_graph_document(
 
         if (src_type, rel_type, dst_type) not in allowed_rel_set:
             continue
-    # ... 어휘 검증 및 중복 제거 후 GraphDocument 반환 ...
+    # ... 표준 카테고리 검증 및 중복 제거 후 GraphDocument 반환 ...
 
 # 여러 문서에 걸쳐 같은 상품 모델코드와 대표 클래스를 일관되게 통합
 def resolve_entities(
@@ -230,12 +262,12 @@ def resolve_entities(
     # ... 상품 ID 치환 후 LABEL_PRIORITY 기준 대표 클래스 단일화 및 관계 재구성 ...
 ```
 
-- **도메인·레인지 교정**: 3B 모델이 `APPLIES_TO`와 `TARGETS`를 혼동하거나 주체를 `Category`로 잘못 잡더라도 스키마 쌍에 맞춰 관계명과 출발 클래스를 보정해 트리플 유실을 줄입니다.
-- **대표 표기·클래스 통합**: 동일 모델코드는 가장 긴 상품명으로 통일하고, 한 ID에 여러 라벨이 겹치면 `Product` → `PolicyRule` → `Category` 순의 `LABEL_PRIORITY`로 단일화합니다.
+- `SKU_RE`: 상품명에서 `MK-200` 같은 모델코드를 뽑아 문서별 약칭을 가장 긴 대표 표기로 묶습니다.
+- `LABEL_PRIORITY`: 같은 이름에 라벨이 겹치면 `Product` → `PolicyRule` → `Category` 순으로 대표 클래스를 하나만 남깁니다.
 
-### 3.4 그래프 적재와 TBox 계층 보강
+### 3.4 그래프 적재와 상위 분류 계층 보강
 
-정제된 `GraphDocument`를 적재할 때 원본 `Document` 출처 링크와 표준 `SUBCLASS_OF` 계층을 함께 넣습니다.
+정제한 `GraphDocument`를 Neo4j에 적재할 때 원본 위키 문서 출처 연결을 함께 만들고, 본문에 명시되지 않은 표준 분류 계층 `SUBCLASS_OF` 7건을 `ontology.yaml` 기준으로 보강합니다.
 
 ```python
 # 기존 그래프와 벡터 인덱스를 초기화한 뒤 자동 추출 그래프와 분류 계층 적재
@@ -251,7 +283,7 @@ def reset_and_load_graph(
         baseEntityLabel=True,
         include_source=True,
     )
-    # 추출된 카테고리 노드 사이의 표준 상위 분류 계층(TBox SUBCLASS_OF) 연결
+    # 추출된 카테고리 노드 사이의 표준 상위 분류 계층 SUBCLASS_OF 연결
     subclass_rows = [
         {"child": child, "parent": parent}
         for child, parent in sorted(allowed_subclasses)
@@ -265,12 +297,12 @@ def reset_and_load_graph(
     )
 ```
 
-- `baseEntityLabel=True, include_source=True`: 모든 엔티티에 공통 `__Entity__` 라벨을 붙여 단일 벡터 인덱스로 묶고 `Document -[:MENTIONS]-> __Entity__` 출처 링크를 남깁니다.
-- `SUBCLASS_OF` 보강: 위키 본문에 모든 상위 분류 관계가 명시되지 않더라도 `ontology.yaml`의 계층 7건을 `MERGE`해 상속 경로를 보존합니다.
+- `baseEntityLabel=True, include_source=True`: 모든 엔티티에 공통 `__Entity__` 라벨을 붙여 벡터 인덱스 하나로 묶고, `Document -[:MENTIONS]-> __Entity__` 출처 링크를 남깁니다.
+- `SUBCLASS_OF` 보강: 위키 본문에 모든 상위 분류 관계가 적혀 있지 않아도 `ontology.yaml`의 계층 7건을 `MERGE`해 카테고리 상속 경로를 유지합니다.
 
-### 3.5 엔티티 임베딩 인덱스 생성
+### 3.5 엔티티 벡터 인덱스 생성
 
-적재된 엔티티마다 1홉 이웃 관계 요약을 덧붙여 `e5-small` 384차원 코사인 벡터 인덱스를 만듭니다.
+노드 이름만 임베딩하면 질문 표현과 단어가 조금만 달라도 검색이 놓치기 쉽습니다. `build_entity_vector_index()`는 각 엔티티의 라벨, `id`, 1홉 이웃 관계를 `"[라벨] 엔티티명 | 관계명 이웃명"` 형식으로 합쳐 `e5-small` 384차원 코사인 벡터 인덱스를 만듭니다.
 
 ```python
 # 추출된 엔티티와 1홉 관계 요약을 e5 임베딩으로 저장하고 Neo4j 벡터 인덱스 생성
@@ -316,17 +348,23 @@ def build_entity_vector_index(
     return len(payload)
 ```
 
-- `embed_text`: 엔티티 ID와 1홉 관계 이웃을 함께 색인해 질문 표현과 엔티티명이 정확히 겹치지 않아도 벡터 진입 정확도를 높입니다.
+- `embed_text`: 엔티티 ID와 1홉 이웃을 묶어 색인하고 `e5-small` 규격에 맞춰 저장 시 `passage: `, 질의 시 `query: ` 접두사를 분리해 벡터 진입 정확도를 높입니다.
 
 ---
 
 ## 4. GraphRAG 검색 전략 구현
 
-기준선인 Vector RAG는 `pgvector` Top-15 조회와 `CrossEncoder` Top-4 리랭킹을 그대로 쓰고, 그래프를 결합한 세 전략만 추가로 구현합니다.
+기준선인 1번 Vector RAG는 `pgvector` Top-15 조회 후 `CrossEncoder` Top-4 리랭킹을 그대로 쓰고, Neo4j 그래프를 결합한 세 전략만 추가로 구현합니다.
 
 ### 4.1 1~2홉 그래프 탐색 쿼리
 
-`compare_graphrag.py`의 `VectorCypherRetriever`는 `query: ` 접두사와 L2 정규화를 적용하는 `E5QueryEmbedder`로 진입 노드를 찾은 뒤, `TRAVERSAL_QUERY`로 1~2홉 관계와 연관 상품을 꺼냅니다.
+`VectorCypherRetriever`는 먼저 질문 벡터와 가장 가까운 상위 4개 엔티티를 탐색 출발점인 **진입 노드**로 찾습니다. 그다음 `TRAVERSAL_QUERY`를 실행해 진입 노드 주변의 관계 경로, 연관 상품, 출처 문서를 세 묶음으로 수집합니다.
+
+| 반환 필드 | 수집 대상 | 활용처 |
+| --- | --- | --- |
+| `hop1`, `hop2` | 진입 노드 기준 1홉 최대 10건·2홉 최대 14건 관계 문장 | Graph 단독·Hybrid 프롬프트의 관계 근거 |
+| `neighbors` | 1홉 상품 → 2홉 연관 상품 → 1홉 정책·분류 순 최대 6개 | Hybrid 확장 시 `pgvector` 재검색 키워드 |
+| `sources` | `Document -[:MENTIONS]-> node` 원본 위키 파일명 | 탐색된 노드의 출처 문서 추적 |
 
 ```python
 # part-04-ontology/step-02-hybrid-graphrag/compare_graphrag.py
@@ -378,11 +416,11 @@ RETURN node.id AS entity,
 """
 ```
 
-- `neighbors` 우선순위: `(hop1_products + hop2_products + hop1_context)[..6]` 순서로 연관 `Product`를 `PolicyRule`·`Category`보다 앞세워, Hybrid 확장 시 누락 상품 문서를 우선 재검색하게 합니다.
+- `neighbors` 우선순위: `(hop1_products + hop2_products + hop1_context)[..6]` 순서로 `Product`를 정책·분류보다 앞세워, 기획전이나 정책 노드를 건너 2홉 너머에 있는 누락 상품까지 Hybrid 재검색 후보에 올립니다.
 
 ### 4.2 그래프 이웃 기반 Hybrid 확장
 
-`retrieve_hybrid_chunks()`는 그래프 탐색이 발견한 이웃 중 원래 질문에 없던 엔티티만 추려 `pgvector`를 재검색합니다.
+`retrieve_hybrid_chunks()`는 원 질문의 상위 청크 3건을 먼저 고정한 뒤, 그래프가 찾은 이웃 중 원래 질문에 없던 엔티티만 추려 `pgvector`에서 후보 10건을 추가 조회하고 상위 2건만 덧붙입니다.
 
 ```python
 # 3) Hybrid용: 원 질문 상위 청크와 그래프가 새로 찾은 이웃 엔티티 청크를 결합
@@ -423,11 +461,17 @@ def retrieve_hybrid_chunks(
     return merged
 ```
 
-- **보강 전략**: 원 질문 상위 3개 청크를 고정해 노이즈 역전을 막고, 미포함 이웃 엔티티로 찾은 추가 후보는 `질문 + 이웃명` 결합 질의로 재정렬해 2건만 덧붙입니다.
+- **상위 3건 고정**: 기존 Vector RAG가 잘 찾은 핵심 청크가 확장 후보에 밀려 탈락하지 않도록 먼저 고정합니다.
+- **결합 질의 재정렬**: 추가 후보는 `원 질문 + 새 이웃명`으로 `CrossEncoder`를 다시 돌려 질문과 맞물리는 청크 2건만 최종 컨텍스트에 합칩니다.
 
 ### 4.3 Few-shot Text-to-Cypher 체인
 
-`make_cypher_chain()`은 내부 임베딩 속성과 출처 라벨을 스키마에서 걷어내고, `id` 속성 전용 규칙과 Few-shot 예시 3개를 담은 `CYPHER_GENERATION_PROMPT`를 연결합니다.
+`GraphCypherQAChain`에 넘기는 `CYPHER_GENERATION_PROMPT`는 네 가지 규칙을 고정합니다.
+
+- **스키마와 속성 제한**: 허용 라벨 3종과 관계 5종만 쓰고, 모든 노드의 유일한 속성은 `id` 하나뿐이라고 명시합니다.
+- **부분 일치와 예시 3종**: 완전 일치 `{id: '...'}` 대신 `WHERE n.id CONTAINS '...'`를 쓰도록 지정하고, 멀티홉 번들·전체 상품 집계·정책별 상품 집계 Few-shot 예시 3개를 제공합니다.
+
+`make_cypher_chain()`은 내부 임베딩 속성과 출처 라벨을 스키마에서 빼고 체인을 만듭니다.
 
 ```python
 # 4) Few-shot Text-to-Cypher 체인 생성 (내부 임베딩 속성 제외)
@@ -459,7 +503,8 @@ def run_text_to_cypher(chain: GraphCypherQAChain, query: str) -> tuple[str, int,
     return cypher, len(rows), res.get("result", "").strip()
 ```
 
-- **스키마 정제·예외 격리**: 내부 속성 `embedding`·`embed_text`와 출처 스키마 `Document`·`__Entity__`·`MENTIONS`를 제외해 LLM이 비즈니스 `id`와 5개 관계만 쓰도록 제한하고, Cypher 오류가 나도 벤치마크 루프가 멈추지 않게 실패 문자열을 반환합니다.
+- `exclude_types`와 `structured_schema`: 내부 속성 `embedding`·`embed_text`와 출처 라벨을 숨겨 비즈니스 관계만 Cypher 생성에 노출합니다.
+- `run_text_to_cypher()`: Cypher 문법 오류가 나도 벤치마크 전체가 멈추지 않게 예외를 잡아 실패 문자열을 반환합니다.
 
 ---
 
@@ -510,32 +555,59 @@ APOC 메타 스키마:
   (:Product)-[:IN_CATEGORY]->(:Category)
 ```
 
-- 정규화와 SKU 통합 덕분에 3B 모델에서도 `Product` 4개·`Category` 8개가 정확히 유지됐고, 멤버십·CS 문서는 0건으로 걸러져 잡음이 빠졌습니다.
-- 반면 `MK-200`이 `주방가전` 대신 `전자기기`에 연결되거나 반품 불가 규칙이 문서마다 다른 문구로 갈려 `PolicyRule`이 17개까지 늘어나는 소형 모델 편차가 남았습니다.
+- **정규화 성과**: 3B 모델에서도 상품 4개·표준 분류 8개와 APOC 메타 스키마 5개 패턴이 `ontology.yaml`과 일치했고, 멤버십·CS 문서는 0건으로 걸러졌습니다.
+- **3B 추출 편차**: 정책명이 자유 텍스트로 갈려 `PolicyRule`이 17개로 늘었고, 전기포트 `MK-200`이 `주방가전` 대신 `전자기기`로 연결되는 분류 노이즈가 남았습니다.
 
-### 5.2 5개 질문 벤치마크 대조표
+### 5.2 평가 질문 5건과 정답 기준
+
+4종 전략 비교에 쓴 `BENCHMARK_CASES` 5건과 위키 문서 기준 정답입니다.
+
+| 번호 · 유형 | 질문 핵심 | 정답 기준 |
+| --- | --- | --- |
+| Q1. 멀티홉 기획전 번들 | `MK-200`과 겨울 홈카페 10% 쿠폰을 함께 쓰는 다른 상품의 출고 마감과 반품 규정 | `FT-CB12`, 평일 낮 12시 마감, 신선식품 단순변심 반품 불가 |
+| Q2. 멀티홉 패키지 보증 | `HT-65G`와 5,000원 패키지 쿠폰을 함께 쓰는 다른 상품의 판매가·반품·보증 기간 | `HT-QB3`, 129,000원, 밀봉 개봉 반품 불가, 초기 불량 30일 무상 교체 |
+| Q3. 정책 예외 대조 | 겨울 홈카페 기획전 일반 회원이 참여 상품 2종을 단순변심 반품할 때 정책·배송비 차이 | `MK-200` 왕복 6,000원 1회 무료 우대, `FT-CB12` 반품 불가 유지 |
+| Q4. 전체 상품 집계 | 모노마켓 위키 전체 상품 개수와 각 상품명·카테고리 | 총 4개: `MK-200` 주방가전, `HT-65G` 충전기, `HT-QB3` 무선오디오, `FT-CB12` 원두·콜드브루 |
+| Q5. B2B 대상 집계 | B2B 법인 단체 주문 협의 적용 상품 개수, 상품명, 최소 주문 수량 | 총 3개: `HT-65G` 50개, `HT-QB3` 50개, `MK-200` 100개 이상 |
+
+### 5.3 4종 전략 실측 비교
 
 ```bash
 cd part-04-ontology
 uv run python step-02-hybrid-graphrag/compare_graphrag.py
 ```
 
-같은 `qwen2.5:3b`, `temperature=0.0`, `monomarket_wiki_chunks` 24청크와 `entity_embeddings` 29엔티티 환경에서 질문 5건을 4종 전략으로 실측한 결과입니다.
+같은 `qwen2.5:3b`, `temperature=0.0`, `monomarket_wiki_chunks` 24청크와 `entity_embeddings` 29엔티티 환경에서 측정했습니다. 검색 보강 효과와 생성 오류를 분리해 볼 수 있게 **문서 청크 계열 2종**과 **그래프 전용 계열 2종**으로 나눴습니다.
 
-| 질문 유형 | Vector RAG | Hybrid GraphRAG 검색·답변 | Graph 단독 · Text-to-Cypher |
-| --- | --- | --- | --- |
-| 1. 멀티홉 기획전 번들 | 기획전·원두 문서 확보, `FT-CB12`·12시·반품 불가 정답 | 전기포트·데스크셋업 문서 추가, 생성에서 일반 반품 혼동 | Graph 단독 확인 불가, Cypher `SyntaxError` 실패 |
-| 2. 멀티홉 패키지 보증 | `HT-QB3` 찾았으나 충전기 가격 48,000원 혼동 | 데스크셋업 기획전 청크 0.91·0.67 보강, 생성에서 수치 미정 응답 | Graph 단독 확인 불가, Cypher `id` 불일치 0건 |
-| 3. 기획전 반품 대조 | 두 상품 모두 12,000원 고객 부담으로 혼동 | 원두 상품 문서 0.96 추가 확보, 생성에서 두 상품 정책 뒤바뀜 | Graph 단독 정책 혼동, Cypher `SyntaxError` 실패 |
-| 4. 전체 상품 집계 | 청크 점수 0.01~0.02, 기획전 2건을 상품으로 오인 | 원두·기획전 보강으로 4종 확보했으나 5개로 중복 집계 | Graph 단독 12개 오인, **Cypher 4건 정확 조회** |
-| 5. B2B 대상 집계 | 전기포트 문서 누락으로 한빛테크 2종만 응답 | **전기포트 문서 0.96 확보해 총 3개 포착**, 3번째 이름 혼동 | Graph 단독 확인 불가, Cypher `id` 불일치 확인 불가 |
+**1. Vector RAG vs Hybrid GraphRAG**
 
-### 5.3 집계·조건 질의 로그와 모델 한계
+| 질문 | 1. Vector RAG | 3. Hybrid GraphRAG |
+| --- | --- | --- |
+| Q1 | 기획전 `1.00`·원두 `0.98` 확보, `FT-CB12`·12시·반품 불가 정답 | `FT-CB12`·12시 정답, 추가된 전기포트 청크와 섞어 일반 반품 오답 |
+| Q2 | 데스크셋업 기획전 누락, 판매가를 충전기 가격 48,000원으로 오답 | **데스크셋업 기획전 청크 `0.92` 추가 확보**, 반품·보증 정답과 판매가 누락 |
+| Q3 | 전기포트·반품·기획전 확보, 3B가 두 상품 모두 12,000원 부담 오답 | **기획전 `0.99`·원두 `0.96` 양쪽 근거 확보**, 3B가 두 상품 예외 반대로 생성 |
+| Q4 | 점수 `0.01~0.02`, 기획전 2건을 상품으로 오인하고 한빛 2종 누락 | **원두·기획전 보강으로 4종 확보**, 3B가 `MK-200` 중복 집계해 5개 오답 |
+| Q5 | 전기포트 누락으로 한빛테크 2종만 응답 | **전기포트 청크 `0.96` 추가 확보해 총 3개·수량 포착**, 3번째 이름 `FT-CB12` 오답 |
 
-질문 4번과 5번에서 전략 차이가 뚜렷하게 나타난 구간만 추린 실제 출력이며, 긴 Cypher와 근거 줄은 가로 폭에 맞춰 줄바꿈했습니다.
+**2. Graph Traversal 단독 vs Text-to-Cypher**
+
+| 질문 | 2. Graph Traversal 단독 | 4. Text-to-Cypher |
+| --- | --- | --- |
+| Q1 | 겨울 홈카페 기획전 `0.963` 진입 성공, 수치 부재로 확인 불가 | `{id: 'MK-200'}` 완전 일치·방향 오류로 0건 |
+| Q2 | 보증·`HT-65G` 진입 성공, 가격·조건 부재로 확인 불가 | `{id: 'HT-65G'}` 일치와 없는 `price` 속성 참조로 0건 |
+| Q3 | 반품 예외 노드 진입 성공, 배송비 부재로 두 상품 반품 가능 오답 | 중괄호 Cypher `SyntaxError` 실행 실패 |
+| Q4 | 정책 노드 4개 진입 후 문서 수와 섞여 12개 오답 | **`MATCH (p:Product)`로 4건 전수 조회 성공** |
+| Q5 | 진입 노드 Top-4가 단체구매 노드를 놓쳐 확인 불가 | 없는 ID `B2B_단체주문협의`·역방향으로 0건 집계 |
+
+### 5.4 대표 로그와 전략별 결론
+
+전략별 차이가 가장 선명한 Q4와 Q5 구간만 추린 실제 출력이며, 긴 질문과 Cypher 줄은 가로 폭에 맞춰 줄바꿈했습니다.
 
 ```text
 [질문 4/5 | 전체 상품·카테고리 집계]
+Q: 모노마켓 위키에 등록된 전체 상품은 총 몇 개이며,
+   각 상품이 속한 카테고리와 상품명을 모두 알려주세요.
+
   [1. Part 3 Vector RAG (pgvector + Rerank)]
     검색 청크: 12_promo_desk_setup_b2b.md(0.02), 11_promo_winter_homecafe.md(0.02),
               07_product_mono_kettle.md(0.02), 07_product_mono_kettle.md(0.01)
@@ -560,6 +632,9 @@ uv run python step-02-hybrid-graphrag/compare_graphrag.py
       4. 한빛 콰이어트버즈 ANC 무선 이어버드 (HT-QB3) - 카테고리: 전자기기
 
 [질문 5/5 | 조건부 정책 대상 집계]
+Q: 모노마켓에서 B2B 법인 단체 주문 협의 정책이 적용되는 상품은 총 몇 개이며,
+   각 상품의 이름과 최소 주문 수량 조건은 어떻게 되나요?
+
   [1. Part 3 Vector RAG (pgvector + Rerank)]
     검색 청크: 04_seller_nordic_living.md(0.96), 05_seller_hanbit_tech.md(0.84),
               09_product_quiet_buds.md(0.59), 12_promo_desk_setup_b2b.md(0.54)
@@ -582,18 +657,18 @@ uv run python step-02-hybrid-graphrag/compare_graphrag.py
       3. 프레시테이블 아티산 원두·콜드브루 세트 (FT-CB12): 100개 이상
 
   [4. Text-to-Cypher (GraphCypherQAChain + Few-shot)]
-    생성 Cypher: MATCH (r1:PolicyRule {id: 'B2B_단체주문협의'})-[:OVERRIDES]->(r2:PolicyRule)
-                 MATCH (r2)-[:APPLIES_TO]->(c:Category)-[:SUBCLASS_OF]->(c2:Category)
-                 MATCH (r2)-[:TARGETS]->(p:Product)
-                 RETURN count(DISTINCT p) AS product_count, ...
+    생성 Cypher: MATCH (r:PolicyRule {id: 'B2B_단체주문협의'})<-[:OVERRIDES|TARGETS]-(p:Product)
+                 RETURN count(DISTINCT p) AS product_count, collect(DISTINCT p.id) AS products,
+                        collect(DISTINCT p.min_order_quantity) AS min_quantities
     조회 행수: 1건
     답변:
       그래프 조회 결과에서 확인 불가
 ```
 
-- **검색 보강 효과**: Hybrid GraphRAG는 그래프 이웃 확장으로 Vector RAG가 놓친 데스크셋업·원두·전기포트 청크를 `0.91~0.96` 점수로 끌어올렸습니다.
-- **전략별 역할 분담**: `VectorCypherRetriever` 단독은 수치 누락으로 3건에서 확인 불가로 빠졌고, `GraphCypherQAChain`은 전수 집계에서는 4건을 정확히 뽑았으나 복합 조건에서 문법 오류와 `PolicyRule.id` 불일치를 냈습니다.
-- **모델 크기 한계**: `qwen2.5:3b`는 확장 청크가 실려도 다중 근거에서 상품별 조건을 섞으므로, 실무 적용 시에는 추출과 최종 합성에 더 큰 모델을 두고 정책 ID 정규화를 보강해야 합니다.
+- **Hybrid 검색 보강**: 그래프 이웃 확장으로 Vector RAG가 놓친 데스크셋업 기획전 `0.92`, 원두 상품 `0.96`, 전기포트 상품 `0.96` 청크를 끌어올렸습니다.
+- **Graph 단독의 한계**: 자동 추출 노드에 가격·수량 속성이 없어 세부 수치를 묻는 3건에서 모두 확인 불가로 빠졌습니다.
+- **Text-to-Cypher의 양면성**: 전수 집계 Q4에서는 유일하게 4건을 정확히 찾았지만, 복합 조건에서는 스키마와 `id` 문구 불일치로 0건이나 문법 오류를 냈습니다.
+- **3B 생성 모델 한계**: Hybrid가 누락 청크를 보강해도 `qwen2.5:3b`가 다중 근거의 상품 조건을 섞어, 추출과 최종 합성에는 더 큰 모델이 필요합니다.
 
 ---
 
