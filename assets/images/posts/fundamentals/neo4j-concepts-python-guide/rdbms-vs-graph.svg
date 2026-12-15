@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="960" height="396" viewBox="0 0 960 396"
+     role="img" aria-labelledby="title desc">
+  <title id="title">RDBMS 다중 JOIN 탐색과 Neo4j 속성 그래프 인접 포인터 탐색 비교</title>
+  <desc id="desc">좌측 RDBMS 패널은 persons, project_members 자기 조인, person_skills, skills 테이블을 4번 JOIN해 동료의 기술을 조회하는 흐름을 보여줍니다. 우측 Neo4j 패널은 김민수 노드에서 WORKED_ON, 동료 Person, USES 관계를 직접 따라가며 3홉으로 기술을 탐색하는 흐름을 보여줍니다.</desc>
+
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Light canvas -->
+  <rect x="0.5" y="0.5" width="959" height="395" rx="12" fill="#FAFBFC" stroke="#E2E8F0" stroke-width="1"/>
+
+  <!-- Left Panel: RDBMS -->
+  <g id="rdbms-panel">
+    <rect x="24" y="20" width="444" height="356" rx="10" fill="#FFFFFF" stroke="#FDBA74" stroke-width="1.3"/>
+    <rect x="42" y="36" width="76" height="26" rx="6" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1"/>
+    <text x="80" y="54" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#C2410C">RDBMS</text>
+    <text x="130" y="55" class="sans" font-size="18" font-weight="700" fill="#1E293B">테이블 · 다중 JOIN 탐색</text>
+
+    <!-- Table 1: persons -->
+    <rect x="44" y="84" width="166" height="58" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+    <text x="127" y="109" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#1E293B">persons</text>
+    <text x="127" y="131" text-anchor="middle" class="sans" font-size="15" fill="#64748B">PK: email</text>
+
+    <!-- Arrow 1: persons -> project_members -->
+    <line x1="210" y1="113" x2="262" y2="113" stroke="#C2410C" stroke-width="1.6"/>
+    <polygon points="260,108 260,118 270,113" fill="#C2410C"/>
+    <text x="240" y="103" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#C2410C">JOIN 1</text>
+
+    <!-- Table 2: project_members (me) -->
+    <rect x="272" y="84" width="176" height="58" rx="8" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.3"/>
+    <text x="360" y="109" text-anchor="middle" class="mono" font-size="15" font-weight="700" fill="#1E293B">project_members</text>
+    <text x="360" y="131" text-anchor="middle" class="sans" font-size="15" fill="#C2410C">내 프로젝트 FK</text>
+
+    <!-- Arrow 2: self join down -->
+    <line x1="360" y1="142" x2="360" y2="174" stroke="#C2410C" stroke-width="1.6"/>
+    <polygon points="355,172 365,172 360,182" fill="#C2410C"/>
+    <text x="404" y="166" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#C2410C">JOIN 2</text>
+
+    <!-- Table 3: project_members (peers) -->
+    <rect x="272" y="184" width="176" height="58" rx="8" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.3"/>
+    <text x="360" y="209" text-anchor="middle" class="mono" font-size="15" font-weight="700" fill="#1E293B">project_members</text>
+    <text x="360" y="231" text-anchor="middle" class="sans" font-size="15" fill="#C2410C">같은 code 동료</text>
+
+    <!-- Arrow 3: peers -> person_skills -->
+    <line x1="272" y1="213" x2="220" y2="213" stroke="#C2410C" stroke-width="1.6"/>
+    <polygon points="222,208 222,218 212,213" fill="#C2410C"/>
+    <text x="242" y="203" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#C2410C">JOIN 3</text>
+
+    <!-- Table 4: person_skills -->
+    <rect x="44" y="184" width="166" height="58" rx="8" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.3"/>
+    <text x="127" y="209" text-anchor="middle" class="mono" font-size="15" font-weight="700" fill="#1E293B">person_skills</text>
+    <text x="127" y="231" text-anchor="middle" class="sans" font-size="15" fill="#C2410C">동료 기술 FK</text>
+
+    <!-- Arrow 4: person_skills -> skills -->
+    <line x1="127" y1="242" x2="127" y2="270" stroke="#C2410C" stroke-width="1.6"/>
+    <polygon points="122,268 132,268 127,278" fill="#C2410C"/>
+    <text x="172" y="264" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#C2410C">JOIN 4</text>
+
+    <!-- Table 5: skills -->
+    <rect x="44" y="280" width="166" height="50" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+    <text x="127" y="303" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#1E293B">skills</text>
+    <text x="127" y="322" text-anchor="middle" class="sans" font-size="15" fill="#64748B">추천 기술 결과</text>
+
+    <!-- Summary box on RDBMS right bottom -->
+    <rect x="234" y="280" width="214" height="50" rx="8" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1"/>
+    <text x="341" y="301" text-anchor="middle" class="sans" font-size="15" font-weight="700" fill="#C2410C">매핑 테이블·인덱스 반복 조회</text>
+    <text x="341" y="322" text-anchor="middle" class="sans" font-size="15" fill="#9A3412">깊이 증가 시 쿼리 급격히 복잡</text>
+
+    <!-- Bottom caption bar -->
+    <text x="246" y="362" text-anchor="middle" class="sans" font-size="15" font-weight="600" fill="#C2410C">관계가 깊어질수록 JOIN 횟수와 중간 결과 급증</text>
+  </g>
+
+  <!-- Right Panel: Neo4j -->
+  <g id="neo4j-panel">
+    <rect x="492" y="20" width="444" height="356" rx="10" fill="#FFFFFF" stroke="#99CBD9" stroke-width="1.3"/>
+    <rect x="510" y="36" width="76" height="26" rx="6" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1"/>
+    <text x="548" y="54" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#2F7D95">NEO4J</text>
+    <text x="598" y="55" class="sans" font-size="18" font-weight="700" fill="#1E293B">속성 그래프 · 인접 포인터 이동</text>
+
+    <!-- Node: me -->
+    <rect x="514" y="96" width="150" height="68" rx="10" fill="#EEF7FA" stroke="#2F7D95" stroke-width="1.6"/>
+    <text x="589" y="124" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#2F7D95">:Person</text>
+    <text x="589" y="149" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#1E293B">김민수</text>
+
+    <!-- Edge: me -[:WORKED_ON]-> Project -->
+    <line x1="664" y1="130" x2="754" y2="130" stroke="#2F7D95" stroke-width="1.8"/>
+    <polygon points="752,125 752,135 762,130" fill="#2F7D95"/>
+    <text x="712" y="119" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#2F7D95">WORKED_ON</text>
+
+    <!-- Node: Project -->
+    <rect x="764" y="96" width="150" height="68" rx="10" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.4"/>
+    <text x="839" y="124" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#475569">:Project</text>
+    <text x="839" y="149" text-anchor="middle" class="mono" font-size="15" font-weight="600" fill="#1E293B">PRJ-SEARCH</text>
+
+    <!-- Edge: peer -[:WORKED_ON]-> Project (points up to Project) -->
+    <line x1="839" y1="226" x2="839" y2="174" stroke="#2F7D95" stroke-width="1.8"/>
+    <polygon points="834,176 844,176 839,166" fill="#2F7D95"/>
+    <rect x="786" y="184" width="106" height="24" rx="12" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1"/>
+    <text x="839" y="201" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#2F7D95">WORKED_ON</text>
+
+    <!-- Node: peers -->
+    <rect x="764" y="228" width="150" height="68" rx="10" fill="#EEF7FA" stroke="#2F7D95" stroke-width="1.6"/>
+    <text x="839" y="256" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#2F7D95">:Person</text>
+    <text x="839" y="281" text-anchor="middle" class="sans" font-size="15" font-weight="700" fill="#1E293B">이지연 · 박도현</text>
+
+    <!-- Edge: peers -[:USES]-> Skill -->
+    <line x1="764" y1="262" x2="674" y2="262" stroke="#15803D" stroke-width="1.8"/>
+    <polygon points="676,257 676,267 666,262" fill="#15803D"/>
+    <text x="716" y="251" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#15803D">USES</text>
+
+    <!-- Node: Skill -->
+    <rect x="514" y="228" width="150" height="68" rx="10" fill="#F0FDF4" stroke="#15803D" stroke-width="1.6"/>
+    <text x="589" y="256" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#15803D">:Skill</text>
+    <text x="589" y="281" text-anchor="middle" class="sans" font-size="15" font-weight="700" fill="#1E293B">Neo4j · Cypher</text>
+
+    <!-- Index-free note pill -->
+    <rect x="514" y="312" width="400" height="32" rx="8" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1"/>
+    <text x="714" y="333" text-anchor="middle" class="sans" font-size="15" font-weight="600" fill="#2F7D95">각 노드가 인접 관계를 직접 포인터로 저장해 즉시 이동</text>
+
+    <!-- Bottom caption bar -->
+    <text x="714" y="362" text-anchor="middle" class="sans" font-size="15" font-weight="600" fill="#475569">전체 크기보다 탐색 경로의 홉 수에 비례</text>
+  </g>
+</svg>
