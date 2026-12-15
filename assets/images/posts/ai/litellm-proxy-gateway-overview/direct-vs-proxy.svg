@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="360" viewBox="0 0 960 360" role="img" aria-labelledby="title desc">
+  <title id="title">제공사 직접 호출과 LiteLLM Proxy 게이트웨이 비교</title>
+  <desc id="desc">왼쪽은 클라이언트 앱이 Gemini SDK, OpenAI SDK, Ollama HTTP와 각 API 키 및 폴백 로직을 직접 품는 구조이고, 오른쪽은 클라이언트가 ChatOpenAI 하나로 LiteLLM Proxy만 호출하고 키 관리·별칭 매핑·폴백을 프록시가 전담하는 구조입니다.</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Outer light canvas -->
+  <rect x="12" y="12" width="936" height="336" rx="12" fill="#FAFBFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="48" class="sans" font-size="20" font-weight="700" fill="#1E293B">제공사 직접 호출 vs LiteLLM Proxy 게이트웨이</text>
+
+  <!-- Left Panel: Direct Call -->
+  <rect x="36" y="70" width="428" height="256" rx="10" fill="#FFFFFF" stroke="#FDBA74" stroke-width="1.5"/>
+  <text x="54" y="102" class="sans" font-size="18" font-weight="700" fill="#C2410C">제공사 직접 호출</text>
+  <rect x="352" y="83" width="94" height="24" rx="12" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.2"/>
+  <text x="399" y="100" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#C2410C">강한 결합</text>
+
+  <!-- Left Client -->
+  <rect x="54" y="126" width="166" height="148" rx="8" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.2"/>
+  <text x="68" y="154" class="sans" font-size="16" font-weight="700" fill="#1E293B">클라이언트 앱</text>
+  <text x="68" y="182" class="mono" font-size="15" fill="#64748B">Gemini SDK</text>
+  <text x="68" y="206" class="mono" font-size="15" fill="#64748B">OpenAI SDK</text>
+  <text x="68" y="230" class="mono" font-size="15" fill="#64748B">Ollama HTTP</text>
+  <text x="68" y="258" class="sans" font-size="15" font-weight="600" fill="#C2410C">키 · 폴백 코드 분산</text>
+
+  <!-- Left Arrows -->
+  <line x1="220" y1="148" x2="278" y2="148" stroke="#C2410C" stroke-width="1.8"/>
+  <polygon points="276,143 285,148 276,153" fill="#C2410C"/>
+  <line x1="220" y1="200" x2="278" y2="200" stroke="#C2410C" stroke-width="1.8"/>
+  <polygon points="276,195 285,200 276,205" fill="#C2410C"/>
+  <line x1="220" y1="252" x2="278" y2="252" stroke="#C2410C" stroke-width="1.8"/>
+  <polygon points="276,247 285,252 276,257" fill="#C2410C"/>
+
+  <!-- Left Providers -->
+  <rect x="288" y="126" width="158" height="44" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="367" y="154" text-anchor="middle" class="sans" font-size="15" font-weight="600" fill="#1E293B">Gemini API</text>
+  <rect x="288" y="178" width="158" height="44" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="367" y="206" text-anchor="middle" class="sans" font-size="15" font-weight="600" fill="#1E293B">OpenAI API</text>
+  <rect x="288" y="230" width="158" height="44" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="367" y="258" text-anchor="middle" class="sans" font-size="15" font-weight="600" fill="#1E293B">로컬 Ollama</text>
+
+  <text x="54" y="306" class="sans" font-size="15" fill="#C2410C">모델 교체 · 장애 대응마다 앱 코드 수정과 재배포 필요</text>
+
+  <!-- Right Panel: LiteLLM Proxy -->
+  <rect x="496" y="70" width="428" height="256" rx="10" fill="#FFFFFF" stroke="#99CBD9" stroke-width="1.8"/>
+  <text x="514" y="102" class="sans" font-size="18" font-weight="700" fill="#2F7D95">LiteLLM Proxy 경유</text>
+  <rect x="812" y="83" width="94" height="24" rx="12" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1.2"/>
+  <text x="859" y="100" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#2F7D95">단일 진입점</text>
+
+  <!-- Right Client -->
+  <rect x="514" y="150" width="124" height="100" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="576" y="180" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#1E293B">클라이언트</text>
+  <text x="576" y="206" text-anchor="middle" class="mono" font-size="15" font-weight="600" fill="#2F7D95">ChatOpenAI</text>
+  <text x="576" y="232" text-anchor="middle" class="sans" font-size="15" fill="#64748B">별칭만 호출</text>
+
+  <!-- Client -> Proxy Arrow -->
+  <line x1="638" y1="200" x2="668" y2="200" stroke="#2F7D95" stroke-width="2"/>
+  <polygon points="666,195 675,200 666,205" fill="#2F7D95"/>
+
+  <!-- Proxy Box -->
+  <rect x="677" y="126" width="102" height="148" rx="8" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1.5"/>
+  <text x="728" y="158" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#2F7D95">Proxy</text>
+  <text x="728" y="188" text-anchor="middle" class="sans" font-size="15" fill="#1E293B">키 통합</text>
+  <text x="728" y="214" text-anchor="middle" class="sans" font-size="15" fill="#1E293B">별칭 매핑</text>
+  <text x="728" y="240" text-anchor="middle" class="sans" font-size="15" fill="#1E293B">자동 폴백</text>
+
+  <!-- Proxy -> Providers Arrows -->
+  <line x1="779" y1="148" x2="807" y2="148" stroke="#2F7D95" stroke-width="1.8"/>
+  <polygon points="805,143 814,148 805,153" fill="#2F7D95"/>
+  <line x1="779" y1="200" x2="807" y2="200" stroke="#2F7D95" stroke-width="1.8"/>
+  <polygon points="805,195 814,200 805,205" fill="#2F7D95"/>
+  <line x1="779" y1="252" x2="807" y2="252" stroke="#2F7D95" stroke-width="1.8"/>
+  <polygon points="805,247 814,252 805,257" fill="#2F7D95"/>
+
+  <!-- Right Providers -->
+  <rect x="816" y="126" width="90" height="44" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="861" y="154" text-anchor="middle" class="sans" font-size="15" font-weight="600" fill="#1E293B">Gemini</text>
+  <rect x="816" y="178" width="90" height="44" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="861" y="206" text-anchor="middle" class="sans" font-size="15" font-weight="600" fill="#1E293B">OpenAI</text>
+  <rect x="816" y="230" width="90" height="44" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="861" y="258" text-anchor="middle" class="sans" font-size="15" font-weight="600" fill="#1E293B">Ollama</text>
+
+  <text x="514" y="306" class="sans" font-size="15" fill="#2F7D95">YAML 설정 변경만으로 백엔드 교체와 폴백 제어</text>
+</svg>

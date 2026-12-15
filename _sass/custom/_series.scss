@@ -1,0 +1,179 @@
+/* ==========================================================================
+   SERIES NAVIGATION
+   ========================================================================== */
+
+.series-nav {
+  margin-block-start: 0;
+  margin-block-end: 1.75em;
+  font-family: $sans-serif-narrow;
+  color: $text-color;
+  background-color: $background-color;
+  border: 1px solid mix(#000, $border-color, 12%);
+  border-radius: $border-radius;
+  box-shadow: $box-shadow;
+  overflow: hidden;
+}
+
+.series-nav__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 0.55rem;
+  padding-inline: 0.9rem;
+  background-color: mix($background-color, $primary-color, 90%);
+  border-bottom: 1px solid mix(#000, $border-color, 10%);
+}
+
+.series-nav__title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  font-size: $type-size-6;
+  font-weight: bold;
+  line-height: 1.4;
+  color: $text-color;
+
+  i {
+    color: $primary-color;
+  }
+}
+
+.series-nav__progress {
+  flex-shrink: 0;
+  font-size: $type-size-7;
+  font-weight: bold;
+  color: $muted-text-color;
+  font-variant-numeric: tabular-nums;
+}
+
+.series-nav__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page__content .series-nav__item,
+.series-nav__item {
+  margin: 0;
+  font-size: $type-size-6;
+  border-bottom: 1px solid $border-color;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &.is-current {
+    background-color: mix($background-color, $primary-color, 88%);
+  }
+}
+
+.page__content .series-nav__link,
+.series-nav__link,
+.series-nav__text {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-block-size: 2.25rem;
+  padding-block: 0.5rem;
+  padding-inline: 0.9rem;
+  border-inline-start: 3px solid transparent;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+.page__content .series-nav__link,
+.series-nav__link {
+  color: $muted-text-color;
+  font-weight: normal;
+
+  &:visited {
+    color: $muted-text-color;
+  }
+
+  &:hover {
+    color: $text-color;
+    background-color: mix($background-color, $primary-color, 94%);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $focus-color;
+    outline-offset: -2px;
+    color: $text-color;
+  }
+
+  &[aria-current="page"] {
+    border-inline-start-color: $primary-color;
+    color: $text-color;
+    font-weight: bold;
+
+    &:visited {
+      color: $text-color;
+    }
+
+    &:hover {
+      background-color: mix($background-color, $primary-color, 86%);
+    }
+  }
+}
+
+.series-nav__text {
+  color: mix(#fff, $muted-text-color, 25%);
+}
+
+.series-nav__index {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  color: $primary-color;
+  font-weight: bold;
+}
+
+.series-nav__label {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.series-nav__badge {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  padding-block: 0.1rem;
+  padding-inline: 0.45rem;
+  font-size: 0.85em;
+  font-weight: bold;
+  line-height: 1.3;
+  color: $text-color;
+  background-color: $background-color;
+  border: 1px solid mix($background-color, $primary-color, 55%);
+  border-radius: $border-radius;
+
+  &--upcoming {
+    color: $muted-text-color;
+    background-color: transparent;
+    border-color: mix(#000, $border-color, 12%);
+  }
+}
+
+@media (pointer: coarse) {
+  .page__content .series-nav__link,
+  .series-nav__link,
+  .series-nav__text {
+    min-block-size: 2.75rem;
+    padding-block: 0.65rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .series-nav {
+    border: 1px solid CanvasText;
+  }
+
+  .series-nav__header {
+    border-bottom: 1px solid CanvasText;
+  }
+
+  .series-nav__link[aria-current="page"] {
+    border-inline-start: 4px solid Highlight;
+  }
+}

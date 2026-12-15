@@ -7,11 +7,12 @@ tags:
   - LLM
   - LoRA
   - RAG
-date: 2026-12-14 13:05:00 +0900
-last_modified_at: 2026-12-15 14:32:44 +0900
+date: 2026-12-14 16:00:00 +0900
+last_modified_at: 2026-12-15 15:25:01 +0900
 toc: true
 toc_sticky: true
 toc_label: "목차"
+series: llm
 ---
 
 ## 1. LLM이 답변을 만드는 4단계

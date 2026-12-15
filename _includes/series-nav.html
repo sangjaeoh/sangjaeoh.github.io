@@ -1,0 +1,45 @@
+{% assign series_id = include.id | default: page.series %}
+{% assign series = site.data.series[series_id] %}
+{% if series and series.items %}
+  {% assign total_items = series.items | size %}
+  {% assign current_index = 0 %}
+  {% for item in series.items %}
+    {% if item.url == page.url %}
+      {% assign current_index = forloop.index %}
+    {% endif %}
+  {% endfor %}
+  <nav class="series-nav" aria-labelledby="series-nav-title-{{ series_id }}">
+    <div class="series-nav__header">
+      <div id="series-nav-title-{{ series_id }}" class="series-nav__title">
+        <i class="{{ series.icon | default: 'fas fa-list' }}" aria-hidden="true"></i>
+        <span>{{ series.title }}</span>
+      </div>
+      {% if current_index > 0 %}
+        <span class="series-nav__progress" aria-label="{{ total_items }}편 중 {{ current_index }}편">{{ current_index }} / {{ total_items }}</span>
+      {% endif %}
+    </div>
+    <ol class="series-nav__list">
+      {% for item in series.items %}
+        {% assign is_current = false %}
+        {% if item.url == page.url %}
+          {% assign is_current = true %}
+        {% endif %}
+        <li class="series-nav__item{% if is_current %} is-current{% endif %}">
+          {% if item.url %}
+            <a class="series-nav__link" href="{{ item.url | relative_url }}"{% if is_current %} aria-current="page"{% endif %}>
+              <span class="series-nav__index">{{ forloop.index }}.</span>
+              <span class="series-nav__label">{{ item.title }}</span>
+              {% if is_current %}<span class="series-nav__badge" aria-hidden="true">현재 글</span>{% endif %}
+            </a>
+          {% else %}
+            <span class="series-nav__text">
+              <span class="series-nav__index">{{ forloop.index }}.</span>
+              <span class="series-nav__label">{{ item.title }}</span>
+              <span class="series-nav__badge series-nav__badge--upcoming">예정</span>
+            </span>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ol>
+  </nav>
+{% endif %}

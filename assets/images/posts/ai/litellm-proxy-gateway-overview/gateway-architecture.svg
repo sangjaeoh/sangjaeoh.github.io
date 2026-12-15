@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="392" viewBox="0 0 960 392" role="img" aria-labelledby="title desc">
+  <title id="title">LiteLLM Proxy 요청 라우팅과 장애 폴백 경로</title>
+  <desc id="desc">ChatOpenAI 클라이언트가 127.0.0.1:4000/v1 OpenAI 호환 API로 smart와 local 별칭을 호출하면, Docker의 LiteLLM Proxy가 인증과 별칭 매핑을 거쳐 gemini-2.5-flash 또는 호스트 Ollama qwen2.5:3b로 전달하며 smart 실패 시 local로 폴백하는 구조입니다.</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Outer light canvas -->
+  <rect x="12" y="12" width="936" height="368" rx="12" fill="#FAFBFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="48" class="sans" font-size="20" font-weight="700" fill="#1E293B">LiteLLM Proxy 요청 라우팅과 장애 폴백 경로</text>
+  <text x="36" y="74" class="sans" font-size="15" fill="#64748B">클라이언트는 단일 OpenAI 호환 엔드포인트만 호출하고, 모델 매핑과 폴백은 프록시가 처리</text>
+
+  <!-- Column 1: Client -->
+  <rect x="36" y="124" width="206" height="214" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="52" y="156" class="sans" font-size="18" font-weight="700" fill="#1E293B">클라이언트 앱</text>
+  <text x="52" y="180" class="mono" font-size="15" fill="#64748B">ChatOpenAI</text>
+
+  <rect x="52" y="196" width="174" height="58" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.2"/>
+  <text x="64" y="220" class="mono" font-size="15" font-weight="600" fill="#1E293B">model="smart"</text>
+  <text x="64" y="242" class="sans" font-size="15" fill="#64748B">일반 · 구조화 출력</text>
+
+  <rect x="52" y="266" width="174" height="58" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.2"/>
+  <text x="64" y="290" class="mono" font-size="15" font-weight="600" fill="#1E293B">model="local"</text>
+  <text x="64" y="312" class="sans" font-size="15" fill="#64748B">로컬 직접 호출</text>
+
+  <!-- Arrow: Client -> Proxy -->
+  <line x1="242" y1="231" x2="322" y2="231" stroke="#2F7D95" stroke-width="2"/>
+  <polygon points="320,226 330,231 320,236" fill="#2F7D95"/>
+  <text x="284" y="217" text-anchor="middle" class="mono" font-size="14" font-weight="600" fill="#2F7D95">OpenAI API</text>
+  <text x="284" y="254" text-anchor="middle" class="sans" font-size="14" fill="#64748B">단일 진입점</text>
+
+  <!-- Column 2: LiteLLM Proxy -->
+  <rect x="332" y="102" width="268" height="256" rx="10" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1.8"/>
+  <text x="348" y="134" class="sans" font-size="18" font-weight="700" fill="#2F7D95">LiteLLM Proxy</text>
+  <rect x="514" y="114" width="70" height="24" rx="12" fill="#FFFFFF" stroke="#99CBD9" stroke-width="1.2"/>
+  <text x="549" y="131" text-anchor="middle" class="mono" font-size="14" font-weight="600" fill="#2F7D95">Docker</text>
+  <text x="348" y="158" class="mono" font-size="15" fill="#1E293B">127.0.0.1:4000/v1</text>
+
+  <!-- Proxy Sub-card 1: Auth & Alias -->
+  <rect x="348" y="174" width="236" height="76" rx="8" fill="#FFFFFF" stroke="#99CBD9" stroke-width="1.2"/>
+  <text x="362" y="198" class="sans" font-size="15" font-weight="700" fill="#1E293B">인증 · 별칭 매핑</text>
+  <text x="362" y="220" class="mono" font-size="15" fill="#64748B">master_key</text>
+  <text x="362" y="240" class="mono" font-size="15" fill="#64748B">model_list</text>
+
+  <!-- Proxy Sub-card 2: Router Fallbacks -->
+  <rect x="348" y="262" width="236" height="80" rx="8" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.2"/>
+  <text x="362" y="286" class="sans" font-size="15" font-weight="700" fill="#C2410C">라우터 폴백 규칙</text>
+  <text x="362" y="308" class="mono" font-size="15" font-weight="600" fill="#1E293B">smart → local</text>
+  <text x="362" y="330" class="sans" font-size="15" fill="#64748B">키 미설정 · 장애 시 전환</text>
+
+  <!-- Arrow: Proxy -> Cloud Gemini -->
+  <line x1="600" y1="158" x2="682" y2="158" stroke="#2F7D95" stroke-width="2"/>
+  <polygon points="680,153 690,158 680,163" fill="#2F7D95"/>
+  <text x="643" y="144" text-anchor="middle" class="mono" font-size="14" font-weight="600" fill="#2F7D95">smart</text>
+
+  <!-- Arrow: Proxy -> Local Ollama (direct) -->
+  <line x1="600" y1="278" x2="682" y2="278" stroke="#64748B" stroke-width="1.8"/>
+  <polygon points="680,273 690,278 680,283" fill="#64748B"/>
+  <text x="643" y="264" text-anchor="middle" class="mono" font-size="14" font-weight="600" fill="#475569">local</text>
+
+  <!-- Arrow: Proxy -> Local Ollama (fallback) -->
+  <line x1="600" y1="322" x2="680" y2="322" stroke="#C2410C" stroke-width="2" stroke-dasharray="6 4"/>
+  <polygon points="680,317 690,322 680,327" fill="#C2410C"/>
+  <text x="643" y="344" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#C2410C">실패 폴백</text>
+
+  <!-- Column 3 Top: Cloud Gemini -->
+  <rect x="692" y="102" width="232" height="114" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="708" y="132" class="sans" font-size="18" font-weight="700" fill="#1E293B">클라우드 LLM</text>
+  <text x="708" y="158" class="mono" font-size="15" font-weight="600" fill="#2F7D95">gemini-2.5-flash</text>
+  <text x="708" y="182" class="sans" font-size="15" fill="#64748B">별칭 smart 주 모델</text>
+  <text x="708" y="204" class="mono" font-size="15" fill="#64748B">GEMINI_API_KEY</text>
+
+  <!-- Column 3 Bottom: Local Ollama -->
+  <rect x="692" y="244" width="232" height="114" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="708" y="274" class="sans" font-size="18" font-weight="700" fill="#1E293B">로컬 Ollama</text>
+  <text x="708" y="300" class="mono" font-size="15" font-weight="600" fill="#2F7D95">qwen2.5:3b</text>
+  <text x="708" y="324" class="sans" font-size="15" fill="#64748B">별칭 local · 폴백 대상</text>
+  <text x="708" y="346" class="sans" font-size="15" fill="#64748B">호스트 :11434 연결</text>
+</svg>

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="272" viewBox="0 0 960 272" role="img" aria-labelledby="title desc">
+  <title id="title">프록시 경유 Structured Output 처리 흐름</title>
+  <desc id="desc">Pydantic ConceptCard 스키마를 정의하고 temperature 0.0으로 JSON Schema를 실어 LiteLLM Proxy에 요청하면, Gemini 또는 폴백된 로컬 Ollama가 JSON을 반환하고 Pydantic이 필드와 길이 제약을 검증해 객체로 복원하는 4단계 흐름입니다.</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Outer light canvas -->
+  <rect x="12" y="12" width="936" height="248" rx="12" fill="#FAFBFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="48" class="sans" font-size="20" font-weight="700" fill="#1E293B">프록시 경유 Structured Output 처리 흐름</text>
+
+  <!-- Step 1 -->
+  <rect x="36" y="74" width="194" height="158" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="52" y="104" class="sans" font-size="17" font-weight="700" fill="#1E293B">1. 스키마 정의</text>
+  <text x="52" y="132" class="mono" font-size="15" font-weight="600" fill="#2F7D95">ConceptCard</text>
+  <text x="52" y="160" class="sans" font-size="15" fill="#64748B">4개 필드 타입 선언</text>
+  <text x="52" y="186" class="mono" font-size="15" fill="#64748B">keywords</text>
+  <text x="52" y="210" class="sans" font-size="15" fill="#64748B">길이 3개 제약</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="230" y1="153" x2="262" y2="153" stroke="#2F7D95" stroke-width="2"/>
+  <polygon points="260,148 269,153 260,158" fill="#2F7D95"/>
+
+  <!-- Step 2 -->
+  <rect x="271" y="74" width="194" height="158" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="287" y="104" class="sans" font-size="17" font-weight="700" fill="#1E293B">2. 구조화 요청</text>
+  <text x="287" y="132" class="mono" font-size="15" font-weight="600" fill="#2F7D95">JSON Schema</text>
+  <text x="287" y="160" class="sans" font-size="15" fill="#64748B">응답 형식 제약 첨부</text>
+  <text x="287" y="186" class="mono" font-size="15" fill="#64748B">temperature=0.0</text>
+  <text x="287" y="210" class="sans" font-size="15" fill="#64748B">별칭 smart 호출</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="465" y1="153" x2="497" y2="153" stroke="#2F7D95" stroke-width="2"/>
+  <polygon points="495,148 504,153 495,158" fill="#2F7D95"/>
+
+  <!-- Step 3 -->
+  <rect x="506" y="74" width="198" height="158" rx="10" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1.8"/>
+  <text x="522" y="104" class="sans" font-size="17" font-weight="700" fill="#2F7D95">3. 프록시 중계</text>
+  <text x="522" y="132" class="mono" font-size="15" font-weight="600" fill="#1E293B">LiteLLM Proxy</text>
+  <text x="522" y="160" class="sans" font-size="15" fill="#64748B">Gemini 우선 전달</text>
+  <text x="522" y="186" class="sans" font-size="15" font-weight="600" fill="#C2410C">실패 시 local 폴백</text>
+  <text x="522" y="210" class="sans" font-size="15" fill="#64748B">JSON 응답 정규화</text>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="704" y1="153" x2="736" y2="153" stroke="#2F7D95" stroke-width="2"/>
+  <polygon points="734,148 743,153 734,158" fill="#2F7D95"/>
+
+  <!-- Step 4 -->
+  <rect x="745" y="74" width="179" height="158" rx="10" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1.5"/>
+  <text x="761" y="104" class="sans" font-size="17" font-weight="700" fill="#15803D">4. Pydantic 검증</text>
+  <text x="761" y="132" class="mono" font-size="15" font-weight="600" fill="#1E293B">ConceptCard</text>
+  <text x="761" y="160" class="sans" font-size="15" fill="#64748B">타입 · 길이 자동 검증</text>
+  <text x="761" y="186" class="sans" font-size="15" fill="#64748B">객체 역직렬화 완료</text>
+  <text x="761" y="210" class="sans" font-size="15" fill="#C2410C">형식 이탈 시 예외</text>
+</svg>

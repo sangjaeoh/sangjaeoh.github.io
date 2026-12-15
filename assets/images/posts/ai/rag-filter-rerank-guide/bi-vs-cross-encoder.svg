@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="960" height="420" viewBox="0 0 960 420"
+     role="img" aria-labelledby="title desc">
+  <title id="title">Bi-Encoder와 CrossEncoder 동작 구조 비교</title>
+  <desc id="desc">1단계 Bi-Encoder는 질문과 문서 청크를 각각 독립적으로 벡터화해 pgvector 코사인 유사도로 후보 15건을 빠르게 조회하고, 2단계 CrossEncoder는 질문과 후보 청크를 한 쌍으로 함께 입력해 상호 어텐션으로 관련도 점수를 매겨 상위 4건을 선별합니다.</desc>
+
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Light editorial canvas -->
+  <rect x="0.5" y="0.5" width="959" height="419" rx="12" fill="#FAFBFC" stroke="#E2E8F0" stroke-width="1"/>
+
+  <!-- Left Panel: Stage 1 Bi-Encoder -->
+  <g id="stage-1">
+    <rect x="24" y="24" width="436" height="372" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+
+    <!-- Panel Header -->
+    <rect x="42" y="42" width="78" height="26" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="81" y="60" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#475569">STAGE 1</text>
+    <text x="132" y="61" class="mono" font-size="19" font-weight="700" fill="#1E293B">Bi-Encoder</text>
+    <text x="442" y="60" text-anchor="end" class="mono" font-size="15" font-weight="600" fill="#64748B">e5-small</text>
+
+    <!-- Query Path -->
+    <rect x="42" y="90" width="102" height="60" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="93" y="116" text-anchor="middle" class="sans" font-size="17" font-weight="700" fill="#1E293B">질문</text>
+    <text x="93" y="138" text-anchor="middle" class="mono" font-size="15" fill="#64748B">query:</text>
+
+    <line x1="144" y1="120" x2="164" y2="120" stroke="#94A3B8" stroke-width="1.8"/>
+    <polygon points="162,115 162,125 171,120" fill="#94A3B8"/>
+
+    <rect x="172" y="90" width="118" height="60" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+    <text x="231" y="116" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#334155">독립 인코딩</text>
+    <text x="231" y="138" text-anchor="middle" class="sans" font-size="15" fill="#64748B">384차원 벡터</text>
+
+    <!-- Dashed divider: no token interaction -->
+    <text x="166" y="175" text-anchor="middle" class="sans" font-size="15" fill="#64748B">서로 보지 않고 각자 압축</text>
+    <line x1="42" y1="186" x2="290" y2="186" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 4"/>
+
+    <!-- Passage Path -->
+    <rect x="42" y="204" width="102" height="60" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="93" y="230" text-anchor="middle" class="sans" font-size="17" font-weight="700" fill="#1E293B">문서 청크</text>
+    <text x="93" y="252" text-anchor="middle" class="mono" font-size="15" fill="#64748B">passage:</text>
+
+    <line x1="144" y1="234" x2="164" y2="234" stroke="#94A3B8" stroke-width="1.8"/>
+    <polygon points="162,229 162,239 171,234" fill="#94A3B8"/>
+
+    <rect x="172" y="204" width="118" height="60" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+    <text x="231" y="230" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#334155">독립 인코딩</text>
+    <text x="231" y="252" text-anchor="middle" class="sans" font-size="15" fill="#64748B">DB 사전 저장</text>
+
+    <!-- Converging arrows -> Cosine -->
+    <path d="M 290 120 L 306 120 L 306 166 L 318 166" fill="none" stroke="#94A3B8" stroke-width="1.8"/>
+    <polygon points="316,161 316,171 325,166" fill="#94A3B8"/>
+    <path d="M 290 234 L 306 234 L 306 188 L 318 188" fill="none" stroke="#94A3B8" stroke-width="1.8"/>
+    <polygon points="316,183 316,193 325,188" fill="#94A3B8"/>
+
+    <!-- Cosine Box -->
+    <rect x="326" y="134" width="116" height="86" rx="8" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2"/>
+    <text x="384" y="170" text-anchor="middle" class="sans" font-size="17" font-weight="700" fill="#1E293B">코사인 유사도</text>
+    <text x="384" y="198" text-anchor="middle" class="mono" font-size="15" font-weight="600" fill="#475569">후보 k=15</text>
+
+    <!-- Summary Footer -->
+    <rect x="42" y="294" width="400" height="84" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="60" y="325" class="sans" font-size="15" font-weight="700" fill="#334155">강점</text>
+    <text x="102" y="325" class="sans" font-size="15" fill="#475569">벡터 사전 색인으로 대규모 코퍼스 고속 탐색</text>
+    <text x="60" y="355" class="sans" font-size="15" font-weight="700" fill="#64748B">한계</text>
+    <text x="102" y="355" class="sans" font-size="15" fill="#64748B">단어 겹침에 취약, 세부 조건 비교 어려움</text>
+  </g>
+
+  <!-- Connector Stage 1 -> Stage 2 -->
+  <g id="stage-arrow">
+    <line x1="460" y1="177" x2="488" y2="177" stroke="#2F7D95" stroke-width="2.2"/>
+    <polygon points="486,171 486,183 498,177" fill="#2F7D95"/>
+  </g>
+
+  <!-- Right Panel: Stage 2 CrossEncoder -->
+  <g id="stage-2">
+    <rect x="500" y="24" width="436" height="372" rx="10" fill="#FFFFFF" stroke="#99CBD9" stroke-width="1.5"/>
+
+    <!-- Panel Header -->
+    <rect x="518" y="42" width="78" height="26" rx="6" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1"/>
+    <text x="557" y="60" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#2F7D95">STAGE 2</text>
+    <text x="608" y="61" class="mono" font-size="19" font-weight="700" fill="#1E293B">CrossEncoder</text>
+    <text x="918" y="60" text-anchor="end" class="mono" font-size="15" font-weight="600" fill="#2F7D95">bge-v2-m3</text>
+
+    <!-- Paired Input Box -->
+    <rect x="518" y="106" width="110" height="142" rx="8" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1.2"/>
+    <rect x="530" y="118" width="86" height="40" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="573" y="144" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#1E293B">질문</text>
+    <text x="573" y="182" text-anchor="middle" class="mono" font-size="17" font-weight="700" fill="#2F7D95">+</text>
+    <rect x="530" y="196" width="86" height="40" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="573" y="222" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#1E293B">후보 청크</text>
+
+    <line x1="628" y1="177" x2="646" y2="177" stroke="#2F7D95" stroke-width="1.8"/>
+    <polygon points="644,172 644,182 653,177" fill="#2F7D95"/>
+
+    <!-- Cross-Attention Box -->
+    <rect x="654" y="106" width="126" height="142" rx="8" fill="#EEF7FA" stroke="#2F7D95" stroke-width="1.5"/>
+    <text x="717" y="152" text-anchor="middle" class="sans" font-size="17" font-weight="700" fill="#1E293B">상호 어텐션</text>
+    <text x="717" y="182" text-anchor="middle" class="sans" font-size="15" fill="#2F7D95">질문 · 문서 쌍</text>
+    <text x="717" y="208" text-anchor="middle" class="sans" font-size="15" fill="#475569">토큰 단위 대조</text>
+
+    <line x1="780" y1="177" x2="798" y2="177" stroke="#2F7D95" stroke-width="1.8"/>
+    <polygon points="796,172 796,182 805,177" fill="#2F7D95"/>
+
+    <!-- Score & Top-4 Box -->
+    <rect x="806" y="118" width="112" height="118" rx="8" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1.4"/>
+    <text x="862" y="153" text-anchor="middle" class="sans" font-size="17" font-weight="700" fill="#15803D">관련도 점수</text>
+    <text x="862" y="182" text-anchor="middle" class="mono" font-size="15" font-weight="600" fill="#1E293B">0.0 ~ 1.0</text>
+    <text x="862" y="211" text-anchor="middle" class="sans" font-size="15" fill="#475569">상위 4건 선별</text>
+
+    <!-- Summary Footer -->
+    <rect x="518" y="294" width="400" height="84" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="536" y="325" class="sans" font-size="15" font-weight="700" fill="#2F7D95">강점</text>
+    <text x="578" y="325" class="sans" font-size="15" fill="#334155">질문과 문서 문맥을 함께 읽어 정밀 재정렬</text>
+    <text x="536" y="355" class="sans" font-size="15" font-weight="700" fill="#64748B">한계</text>
+    <text x="578" y="355" class="sans" font-size="15" fill="#64748B">사전 색인 불가, 후보 k건마다 추론 비용 발생</text>
+  </g>
+</svg>

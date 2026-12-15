@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="960" height="390" viewBox="0 0 960 390"
+     role="img" aria-labelledby="title desc">
+  <title id="title">OpenInference와 Arize Phoenix 기반 RAG 모니터링 계측 구조</title>
+  <desc id="desc">요청 루트 스팬 rag_query(CHAIN)가 using_metadata로 category_filter를 전파하며, 내부에서 수동 계측 스팬 vector_search(RETRIEVER)와 cross_encoder_rerank(RERANKER), 그리고 LangChainInstrumentor 자동 계측 스팬(ChatPromptTemplate, ChatOpenAI)을 순서대로 기록한 뒤 OTLP HTTP로 로컬 Arize Phoenix(127.0.0.1:6006)에 전송하는 흐름을 보여줍니다.</desc>
+
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Light editorial canvas -->
+  <rect x="0.5" y="0.5" width="959" height="389" rx="12" fill="#FAFBFC" stroke="#E2E8F0" stroke-width="1"/>
+
+  <!-- Root span container: rag_query -->
+  <g id="root-span">
+    <rect x="28" y="24" width="904" height="252" rx="10" fill="#FFFFFF" stroke="#99CBD9" stroke-width="1.5"/>
+
+    <!-- Root header -->
+    <rect x="48" y="40" width="64" height="24" rx="6" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1"/>
+    <text x="80" y="57" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#2F7D95">CHAIN</text>
+    <text x="124" y="58" class="mono" font-size="18" font-weight="700" fill="#1E293B">rag_query</text>
+
+    <rect x="242" y="40" width="288" height="24" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="386" y="57" text-anchor="middle" class="mono" font-size="14" font-weight="600" fill="#2F7D95">using_metadata(category_filter)</text>
+
+    <text x="912" y="57" text-anchor="end" class="mono" font-size="14" font-weight="600" fill="#64748B">input · output · StatusCode.OK</text>
+
+    <!-- Card 1: vector_search (Manual) -->
+    <g id="span-retriever">
+      <rect x="48" y="84" width="268" height="172" rx="8" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1.3"/>
+      <rect x="64" y="100" width="98" height="24" rx="6" fill="#FFFFFF" stroke="#99CBD9" stroke-width="1"/>
+      <text x="113" y="117" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#2F7D95">RETRIEVER</text>
+      <text x="300" y="117" text-anchor="end" class="sans" font-size="14" font-weight="600" fill="#2F7D95">수동 계측</text>
+
+      <text x="64" y="156" class="mono" font-size="18" font-weight="700" fill="#1E293B">vector_search</text>
+      <text x="64" y="186" class="sans" font-size="15" fill="#475569">사전 필터 + Bi-Encoder</text>
+      <text x="64" y="210" class="sans" font-size="15" fill="#475569">1차 후보 ID·본문·출처 기록</text>
+      <text x="64" y="240" class="mono" font-size="14" fill="#2F7D95">k=15 · filter=cat_filter</text>
+    </g>
+
+    <!-- Arrow 1 -> 2 -->
+    <line x1="316" y1="170" x2="338" y2="170" stroke="#2F7D95" stroke-width="1.8"/>
+    <polygon points="336,165 336,175 345,170" fill="#2F7D95"/>
+
+    <!-- Card 2: cross_encoder_rerank (Manual) -->
+    <g id="span-reranker">
+      <rect x="346" y="84" width="268" height="172" rx="8" fill="#EEF7FA" stroke="#2F7D95" stroke-width="1.5"/>
+      <rect x="362" y="100" width="92" height="24" rx="6" fill="#FFFFFF" stroke="#99CBD9" stroke-width="1"/>
+      <text x="408" y="117" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#2F7D95">RERANKER</text>
+      <text x="598" y="117" text-anchor="end" class="sans" font-size="14" font-weight="600" fill="#2F7D95">수동 계측</text>
+
+      <text x="362" y="156" class="mono" font-size="17" font-weight="700" fill="#1E293B">cross_encoder_rerank</text>
+      <text x="362" y="186" class="sans" font-size="15" fill="#475569">실행 전: 후보 문서 선기록</text>
+      <text x="362" y="210" class="sans" font-size="15" fill="#475569">실행 후: 상위 4건·점수 기록</text>
+      <text x="362" y="240" class="mono" font-size="14" fill="#2F7D95">bge-reranker · top_k=4</text>
+    </g>
+
+    <!-- Arrow 2 -> 3 -->
+    <line x1="614" y1="170" x2="636" y2="170" stroke="#94A3B8" stroke-width="1.8"/>
+    <polygon points="634,165 634,175 643,170" fill="#94A3B8"/>
+
+    <!-- Card 3: LangChainInstrumentor (Auto) -->
+    <g id="span-llm">
+      <rect x="644" y="84" width="268" height="172" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.3"/>
+      <rect x="660" y="100" width="118" height="24" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="719" y="117" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#475569">PROMPT · LLM</text>
+      <text x="896" y="117" text-anchor="end" class="sans" font-size="14" font-weight="600" fill="#64748B">자동 계측</text>
+
+      <text x="660" y="156" class="mono" font-size="16" font-weight="700" fill="#1E293B">LangChainInstrumentor</text>
+      <text x="660" y="186" class="sans" font-size="15" fill="#475569">조합 프롬프트·모델 응답</text>
+      <text x="660" y="210" class="sans" font-size="15" fill="#475569">입력·출력 토큰과 지연시간</text>
+      <text x="660" y="240" class="mono" font-size="14" fill="#64748B">PROMPT | ChatOpenAI</text>
+    </g>
+  </g>
+
+  <!-- Vertical export arrow -->
+  <line x1="480" y1="276" x2="480" y2="300" stroke="#15803D" stroke-width="1.8"/>
+  <polygon points="475,298 485,298 480,307" fill="#15803D"/>
+  <text x="496" y="297" class="mono" font-size="14" font-weight="600" fill="#15803D">OTLP HTTP (/v1/traces)</text>
+
+  <!-- Destination: Local Arize Phoenix -->
+  <g id="phoenix-sink">
+    <rect x="28" y="308" width="904" height="58" rx="10" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1.4"/>
+    <rect x="48" y="325" width="84" height="24" rx="6" fill="#DCFCE7" stroke="#86EFAC" stroke-width="1"/>
+    <text x="90" y="342" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#15803D">PHOENIX</text>
+    <text x="146" y="343" class="sans" font-size="17" font-weight="700" fill="#1E293B">로컬 Arize Phoenix 수집기 · 대시보드</text>
+    <text x="912" y="342" text-anchor="end" class="mono" font-size="15" font-weight="600" fill="#166534">127.0.0.1:6006 · monomarket-ai-lab</text>
+  </g>
+</svg>

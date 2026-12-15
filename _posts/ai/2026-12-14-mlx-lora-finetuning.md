@@ -9,10 +9,11 @@ tags:
   - QLoRA
   - Fine-Tuning
 date: 2026-12-14 17:00:00 +0900
-last_modified_at: 2026-12-15 14:32:46 +0900
+last_modified_at: 2026-12-15 15:25:03 +0900
 toc: true
 toc_sticky: true
 toc_label: "목차"
+series: llm
 ---
 
 ## 1. MLX QLoRA 파인튜닝 개요

@@ -46,6 +46,9 @@ layout: default
             </nav>
           </aside>
         {% endif %}
+        {% if page.series %}
+          {% include series-nav.html id=page.series %}
+        {% endif %}
         {{ content }}
         {% if page.link %}<div><a href="{{ page.link }}" class="btn btn--primary">{{ site.data.ui-text[site.locale].ext_link_label | default: "Direct Link" }}</a></div>{% endif %}
       </section>
