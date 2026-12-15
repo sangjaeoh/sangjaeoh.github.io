@@ -1,123 +1,103 @@
-<svg xmlns="http://www.w3.org/2000/svg"
-     width="1200" height="636" viewBox="0 0 1200 636"
-     role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="480" viewBox="0 0 960 480" role="img" aria-labelledby="title desc">
   <title id="title">실무 LLM 아키텍처 선택 흐름</title>
-  <desc id="desc">외부 지식 필요 여부와 질문 유형에 따라 프롬프트, LoRA 파인튜닝, RAG, GraphRAG, AI 에이전트를 선택하는 의사결정 흐름도입니다.</desc>
-
+  <desc id="desc">외부 지식 필요 여부와 질문 유형에 따라 프롬프트, LoRA 파인튜닝, RAG, GraphRAG, AI 에이전트를 단계적으로 선택하는 의사결정 흐름도입니다.</desc>
   <defs>
     <style>
-      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", "Malgun Gothic", sans-serif; }
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif; }
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
     </style>
   </defs>
 
-  <!-- Self-contained canvas -->
-  <rect x="1" y="1" width="1198" height="634" rx="20" fill="#0D1117" stroke="#30363D" stroke-width="1.5"/>
+  <!-- Outer light canvas -->
+  <rect x="12" y="12" width="936" height="456" rx="12" fill="#FAFBFC" stroke="#E2E8F0" stroke-width="1.5"/>
 
   <!-- Header -->
-  <g id="header">
-    <text x="48" y="48" class="mono" font-size="16" font-weight="600" letter-spacing="0.8" fill="#58A6FF">ARCHITECTURE DECISION FLOW</text>
-    <text x="1152" y="48" text-anchor="end" class="sans" font-size="18" fill="#8B949E">문제 성격에 따라 필요한 레이어만 단계적으로 선택</text>
-  </g>
+  <text x="36" y="44" class="sans" font-size="20" font-weight="700" fill="#1E293B">실무 LLM 아키텍처 선택 흐름</text>
+  <text x="924" y="44" text-anchor="end" class="sans" font-size="15" fill="#64748B">문제 성격에 따라 필요한 레이어만 단계적으로 선택</text>
 
-  <!-- Tier 1: Root question -->
-  <g id="root-decision">
-    <rect x="290" y="72" width="620" height="68" rx="12" fill="#132030" stroke="#58A6FF" stroke-width="1.5"/>
-    <text x="600" y="113" text-anchor="middle" class="sans" font-size="21" font-weight="700" fill="#F0F6FC">최신 정보나 사내 문서 기반의 근거가 필요한가?</text>
-  </g>
+  <!-- Tier 1: Root Decision -->
+  <rect x="210" y="58" width="540" height="44" rx="10" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1.8"/>
+  <text x="480" y="86" text-anchor="middle" class="sans" font-size="17" font-weight="700" fill="#1E293B">최신 정보나 사내 문서 기반의 근거가 필요한가?</text>
 
   <!-- Connectors: Tier 1 -> Tier 2 -->
-  <g id="edges-tier1">
-    <path d="M 600 140 L 600 162 L 308 162 L 308 192" fill="none" stroke="#D29922" stroke-width="2"/>
-    <polygon points="302,190 314,190 308,200" fill="#D29922"/>
-    <rect x="341" y="148" width="208" height="28" rx="6" fill="#0D1117"/>
-    <text x="445" y="168" text-anchor="middle" class="sans" font-size="18" font-weight="600" fill="#D29922">아니오 (형식 · 말투)</text>
+  <path d="M 480 102 L 480 120 L 254 120 L 254 139" fill="none" stroke="#C2410C" stroke-width="1.8"/>
+  <polygon points="249,137 259,137 254,146" fill="#C2410C"/>
+  <rect x="284" y="108" width="166" height="24" rx="6" fill="#FAFBFC"/>
+  <text x="367" y="125" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#C2410C">아니오 · 형식과 말투</text>
 
-    <path d="M 600 140 L 600 162 L 892 162 L 892 192" fill="none" stroke="#58A6FF" stroke-width="2"/>
-    <polygon points="886,190 898,190 892,200" fill="#58A6FF"/>
-    <rect x="651" y="148" width="208" height="28" rx="6" fill="#0D1117"/>
-    <text x="755" y="168" text-anchor="middle" class="sans" font-size="18" font-weight="600" fill="#79C0FF">예 (외부 지식 주입)</text>
-  </g>
+  <path d="M 480 102 L 480 120 L 706 120 L 706 139" fill="none" stroke="#2F7D95" stroke-width="1.8"/>
+  <polygon points="701,137 711,137 706,146" fill="#2F7D95"/>
+  <rect x="510" y="108" width="166" height="24" rx="6" fill="#FAFBFC"/>
+  <text x="593" y="125" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#2F7D95">예 · 외부 지식 주입</text>
 
-  <!-- Tier 2: Branch decisions -->
-  <g id="tier2-decisions">
-    <rect x="48" y="200" width="520" height="68" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
-    <text x="308" y="241" text-anchor="middle" class="sans" font-size="20" font-weight="700" fill="#F0F6FC">지침만으로 충분한가, 패턴을 내재화할 것인가?</text>
+  <!-- Tier 2: Branch Decisions -->
+  <rect x="36" y="147" width="436" height="44" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="254" y="175" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#1E293B">지침만으로 충분한가, 패턴을 내재화할까?</text>
 
-    <rect x="632" y="200" width="520" height="68" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
-    <text x="892" y="241" text-anchor="middle" class="sans" font-size="20" font-weight="700" fill="#F0F6FC">문서 검색·요약인가, 다단계 관계·집계인가?</text>
-  </g>
+  <rect x="488" y="147" width="436" height="44" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="706" y="175" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#1E293B">문서 검색·요약인가, 다단계 관계·집계인가?</text>
 
   <!-- Connectors: Tier 2 -> Tier 3 -->
-  <g id="edges-tier2">
-    <!-- Left split -->
-    <path d="M 308 268 L 308 308 L 176 308 L 176 342" fill="none" stroke="#8B949E" stroke-width="2"/>
-    <polygon points="170,340 182,340 176,350" fill="#8B949E"/>
-    <text x="176" y="294" text-anchor="middle" class="sans" font-size="18" font-weight="600" fill="#C9D1D9">지침 · 예시로 충분</text>
+  <!-- Left split -->
+  <path d="M 254 191 L 254 205 L 141 205 L 141 239" fill="none" stroke="#64748B" stroke-width="1.8"/>
+  <polygon points="136,237 146,237 141,246" fill="#64748B"/>
+  <rect x="66" y="210" width="150" height="22" rx="6" fill="#FAFBFC"/>
+  <text x="141" y="226" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#64748B">지침 · 예시로 충분</text>
 
-    <path d="M 308 268 L 308 308 L 458 308 L 458 342" fill="none" stroke="#D29922" stroke-width="2"/>
-    <polygon points="452,340 464,340 458,350" fill="#D29922"/>
-    <text x="458" y="294" text-anchor="middle" class="sans" font-size="18" font-weight="600" fill="#D29922">고정 톤 · 형식 내재화</text>
+  <path d="M 254 191 L 254 205 L 367 205 L 367 239" fill="none" stroke="#C2410C" stroke-width="1.8"/>
+  <polygon points="362,237 372,237 367,246" fill="#C2410C"/>
+  <rect x="287" y="210" width="160" height="22" rx="6" fill="#FAFBFC"/>
+  <text x="367" y="226" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#C2410C">고정 톤 · 형식 내재화</text>
 
-    <!-- Right split -->
-    <path d="M 892 268 L 892 308 L 742 308 L 742 342" fill="none" stroke="#3FB950" stroke-width="2"/>
-    <polygon points="736,340 748,340 742,350" fill="#3FB950"/>
-    <text x="742" y="294" text-anchor="middle" class="sans" font-size="18" font-weight="600" fill="#3FB950">문서 검색 · 요약</text>
+  <!-- Right split -->
+  <path d="M 706 191 L 706 205 L 593 205 L 593 239" fill="none" stroke="#15803D" stroke-width="1.8"/>
+  <polygon points="588,237 598,237 593,246" fill="#15803D"/>
+  <rect x="521" y="210" width="144" height="22" rx="6" fill="#FAFBFC"/>
+  <text x="593" y="226" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#15803D">문서 검색 · 요약</text>
 
-    <path d="M 892 268 L 892 308 L 1024 308 L 1024 342" fill="none" stroke="#58A6FF" stroke-width="2"/>
-    <polygon points="1018,340 1030,340 1024,350" fill="#58A6FF"/>
-    <text x="1024" y="294" text-anchor="middle" class="sans" font-size="18" font-weight="600" fill="#79C0FF">멀티홉 관계 · 집계</text>
-  </g>
+  <path d="M 706 191 L 706 205 L 819 205 L 819 239" fill="none" stroke="#2F7D95" stroke-width="1.8"/>
+  <polygon points="814,237 824,237 819,246" fill="#2F7D95"/>
+  <rect x="744" y="210" width="150" height="22" rx="6" fill="#FAFBFC"/>
+  <text x="819" y="226" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#2F7D95">멀티홉 관계 · 집계</text>
 
-  <!-- Tier 3: Four core patterns -->
-  <g id="tier3-patterns">
-    <!-- Prompting -->
-    <rect x="48" y="350" width="256" height="106" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
-    <circle cx="70" cy="380" r="5" fill="#8B949E"/>
-    <text x="84" y="387" class="sans" font-size="20" font-weight="700" fill="#F0F6FC">프롬프트</text>
-    <text x="66" y="418" class="sans" font-size="18" fill="#C9D1D9">간단한 분류·요약·추출</text>
-    <text x="66" y="442" class="sans" font-size="18" fill="#8B949E">학습 없이 즉시 수정</text>
+  <!-- Tier 3: Four Core Patterns -->
+  <!-- Prompt -->
+  <rect x="36" y="247" width="210" height="88" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="52" y="274" class="sans" font-size="17" font-weight="700" fill="#1E293B">프롬프트</text>
+  <text x="52" y="300" class="sans" font-size="15" fill="#475569">간단한 분류 · 요약 · 추출</text>
+  <text x="52" y="322" class="sans" font-size="15" fill="#64748B">학습 없이 즉시 수정</text>
 
-    <!-- LoRA -->
-    <rect x="330" y="350" width="256" height="106" rx="12" fill="#161B22" stroke="#D29922" stroke-width="1.5"/>
-    <circle cx="352" cy="380" r="5" fill="#D29922"/>
-    <text x="366" y="387" class="sans" font-size="20" font-weight="700" fill="#D29922">LoRA 파인튜닝</text>
-    <text x="348" y="418" class="sans" font-size="18" fill="#C9D1D9">특정 말투·출력 구조 학습</text>
-    <text x="348" y="442" class="sans" font-size="18" fill="#8B949E">최신 사실 반영은 별도</text>
+  <!-- LoRA -->
+  <rect x="262" y="247" width="210" height="88" rx="10" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.5"/>
+  <text x="278" y="274" class="sans" font-size="17" font-weight="700" fill="#C2410C">LoRA 파인튜닝</text>
+  <text x="278" y="300" class="sans" font-size="15" fill="#475569">말투 · 출력 구조 학습</text>
+  <text x="278" y="322" class="sans" font-size="15" fill="#64748B">최신 사실 반영은 별도</text>
 
-    <!-- RAG -->
-    <rect x="614" y="350" width="256" height="106" rx="12" fill="#161B22" stroke="#3FB950" stroke-width="1.5"/>
-    <circle cx="636" cy="380" r="5" fill="#3FB950"/>
-    <text x="650" y="387" class="sans" font-size="20" font-weight="700" fill="#3FB950">RAG</text>
-    <text x="632" y="418" class="sans" font-size="18" fill="#C9D1D9">벡터 검색·리랭킹·출처</text>
-    <text x="632" y="442" class="sans" font-size="18" fill="#8B949E">문서 변경 시 즉시 반영</text>
+  <!-- RAG -->
+  <rect x="488" y="247" width="210" height="88" rx="10" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1.5"/>
+  <text x="504" y="274" class="sans" font-size="17" font-weight="700" fill="#15803D">RAG</text>
+  <text x="504" y="300" class="sans" font-size="15" fill="#475569">벡터 검색 · 출처 인용</text>
+  <text x="504" y="322" class="sans" font-size="15" fill="#64748B">문서 변경 즉시 반영</text>
 
-    <!-- GraphRAG -->
-    <rect x="896" y="350" width="256" height="106" rx="12" fill="#161B22" stroke="#58A6FF" stroke-width="1.5"/>
-    <circle cx="918" cy="380" r="5" fill="#58A6FF"/>
-    <text x="932" y="387" class="sans" font-size="20" font-weight="700" fill="#58A6FF">GraphRAG</text>
-    <text x="914" y="418" class="sans" font-size="18" fill="#C9D1D9">지식 그래프 관계 추적</text>
-    <text x="914" y="442" class="sans" font-size="18" fill="#8B949E">복합 조건·정확한 집계</text>
-  </g>
+  <!-- GraphRAG -->
+  <rect x="714" y="247" width="210" height="88" rx="10" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1.5"/>
+  <text x="730" y="274" class="sans" font-size="17" font-weight="700" fill="#2F7D95">GraphRAG</text>
+  <text x="730" y="300" class="sans" font-size="15" fill="#475569">지식 그래프 관계 추적</text>
+  <text x="730" y="322" class="sans" font-size="15" fill="#64748B">복합 조건 · 정확한 집계</text>
 
-  <!-- Connectors: RAG & GraphRAG -> Agent -->
-  <g id="edges-tier3">
-    <path d="M 742 456 L 742 490 L 1024 490 L 1024 456" fill="none" stroke="#58A6FF" stroke-width="2"/>
-    <line x1="883" y1="490" x2="883" y2="522" stroke="#58A6FF" stroke-width="2"/>
-    <polygon points="877,520 889,520 883,530" fill="#58A6FF"/>
-    <rect x="654" y="476" width="458" height="28" rx="6" fill="#0D1117"/>
-    <text x="883" y="496" text-anchor="middle" class="sans" font-size="18" font-weight="600" fill="#79C0FF">검색·그래프 조회·외부 도구를 자율 조합해야 할 때</text>
-  </g>
+  <!-- Connectors: RAG & GraphRAG -> AI Agent -->
+  <path d="M 593 335 L 593 351 L 819 351 L 819 335" fill="none" stroke="#2F7D95" stroke-width="1.8"/>
+  <line x1="706" y1="351" x2="706" y2="391" stroke="#2F7D95" stroke-width="1.8"/>
+  <polygon points="701,389 711,389 706,398" fill="#2F7D95"/>
+  <rect x="536" y="357" width="340" height="22" rx="6" fill="#FAFBFC"/>
+  <text x="706" y="373" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#2F7D95">검색 · 그래프 · 외부 도구를 자율 조합할 때</text>
 
-  <!-- Tier 4: Bottom principle + Agent extension -->
-  <g id="tier4-bottom">
-    <rect x="48" y="530" width="538" height="72" rx="12" fill="#161B22" stroke="#30363D" stroke-width="1.5"/>
-    <text x="70" y="560" class="mono" font-size="16" font-weight="600" fill="#8B949E">PRACTICAL RULE</text>
-    <text x="70" y="586" class="sans" font-size="18" fill="#C9D1D9">프롬프트로 먼저 검증하고, 부족한 지점만 다음 단계로 확장</text>
+  <!-- Tier 4: Bottom Principle & AI Agent -->
+  <rect x="36" y="399" width="436" height="54" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="52" y="421" class="sans" font-size="15" font-weight="700" fill="#2F7D95">단계적 확장 원칙</text>
+  <text x="52" y="443" class="sans" font-size="15" fill="#475569">프롬프트로 먼저 검증하고 부족한 레이어만 추가</text>
 
-    <rect x="614" y="530" width="538" height="72" rx="12" fill="#132030" stroke="#58A6FF" stroke-width="1.5"/>
-    <circle cx="636" cy="566" r="5" fill="#58A6FF"/>
-    <text x="650" y="573" class="sans" font-size="20" font-weight="700" fill="#F0F6FC">AI 에이전트</text>
-    <text x="1130" y="572" text-anchor="end" class="sans" font-size="18" fill="#C9D1D9">도구 동적 선택 · 연쇄 실행 · 승인(HITL)</text>
-  </g>
+  <rect x="488" y="399" width="436" height="54" rx="10" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1.8"/>
+  <text x="504" y="421" class="sans" font-size="17" font-weight="700" fill="#2F7D95">AI 에이전트</text>
+  <text x="504" y="443" class="sans" font-size="15" fill="#1E293B">도구 동적 선택 · 연쇄 실행 · 쓰기 전 사람 승인</text>
 </svg>

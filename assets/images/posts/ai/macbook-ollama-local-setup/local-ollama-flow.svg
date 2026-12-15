@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="408" viewBox="0 0 960 408" role="img" aria-labelledby="title desc">
+  <title id="title">로컬 Ollama CLI와 HTTP API 호출 구조</title>
+  <desc id="desc">터미널 ollama CLI, 네이티브 REST API(/api/generate, /api/chat), OpenAI 호환 API(/v1/chat/completions) 요청이 모두 localhost:11434 로컬 Ollama 서버로 모여 Metal GPU 가속을 쓰는 qwen2.5:3b 모델에서 추론되는 구조입니다.</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Outer light canvas -->
+  <rect x="12" y="12" width="936" height="384" rx="12" fill="#FAFBFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="48" class="sans" font-size="20" font-weight="700" fill="#1E293B">로컬 Ollama CLI · HTTP API 호출 구조</text>
+  <text x="36" y="74" class="sans" font-size="15" fill="#64748B">터미널 CLI, 네이티브 REST API, OpenAI 호환 API 요청이 모두 localhost:11434 서버로 모이는 흐름</text>
+
+  <!-- Column 1: Clients (3 entry points) -->
+  <rect x="36" y="102" width="266" height="82" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="52" y="131" class="sans" font-size="17" font-weight="700" fill="#1E293B">터미널 CLI</text>
+  <text x="52" y="159" class="mono" font-size="15" font-weight="600" fill="#2F7D95">ollama run · ps · stop</text>
+
+  <rect x="36" y="196" width="266" height="82" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="52" y="225" class="sans" font-size="17" font-weight="700" fill="#1E293B">네이티브 REST API</text>
+  <text x="52" y="253" class="mono" font-size="15" font-weight="600" fill="#2F7D95">/api/generate · /api/chat</text>
+
+  <rect x="36" y="290" width="266" height="82" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="52" y="319" class="sans" font-size="17" font-weight="700" fill="#1E293B">OpenAI 호환 API</text>
+  <text x="52" y="347" class="mono" font-size="15" font-weight="600" fill="#2F7D95">/v1/chat/completions</text>
+
+  <!-- Arrows: Clients -> Ollama Server -->
+  <line x1="302" y1="143" x2="356" y2="143" stroke="#2F7D95" stroke-width="2"/>
+  <polygon points="354,138 364,143 354,148" fill="#2F7D95"/>
+
+  <line x1="302" y1="237" x2="356" y2="237" stroke="#2F7D95" stroke-width="2"/>
+  <polygon points="354,232 364,237 354,242" fill="#2F7D95"/>
+
+  <line x1="302" y1="331" x2="356" y2="331" stroke="#2F7D95" stroke-width="2"/>
+  <polygon points="354,326 364,331 354,336" fill="#2F7D95"/>
+
+  <!-- Column 2: Local Ollama Server -->
+  <rect x="366" y="102" width="254" height="270" rx="10" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1.8"/>
+  <text x="382" y="134" class="sans" font-size="18" font-weight="700" fill="#2F7D95">Ollama 서버</text>
+  <rect x="534" y="114" width="70" height="24" rx="12" fill="#FFFFFF" stroke="#99CBD9" stroke-width="1.2"/>
+  <text x="569" y="131" text-anchor="middle" class="mono" font-size="14" font-weight="600" fill="#2F7D95">macOS</text>
+  <text x="382" y="160" class="mono" font-size="15" font-weight="600" fill="#1E293B">localhost:11434</text>
+
+  <!-- Server Sub-card 1 -->
+  <rect x="382" y="178" width="222" height="84" rx="8" fill="#FFFFFF" stroke="#99CBD9" stroke-width="1.2"/>
+  <text x="396" y="204" class="sans" font-size="15" font-weight="700" fill="#1E293B">서버 실행 방식</text>
+  <text x="396" y="228" class="sans" font-size="15" fill="#64748B">Ollama.app 자동 실행</text>
+  <text x="396" y="250" class="sans" font-size="15" fill="#64748B">ollama serve 직접 기동</text>
+
+  <!-- Server Sub-card 2 -->
+  <rect x="382" y="274" width="222" height="84" rx="8" fill="#FFFFFF" stroke="#99CBD9" stroke-width="1.2"/>
+  <text x="396" y="300" class="sans" font-size="15" font-weight="700" fill="#1E293B">요청 처리 · 수명 관리</text>
+  <text x="396" y="324" class="sans" font-size="15" fill="#64748B">API 라우팅 · 모델 적재</text>
+  <text x="396" y="346" class="sans" font-size="15" fill="#64748B">유휴 5분 후 자동 해제</text>
+
+  <!-- Arrow: Server -> Local Model -->
+  <line x1="620" y1="237" x2="684" y2="237" stroke="#2F7D95" stroke-width="2"/>
+  <polygon points="682,232 692,237 682,242" fill="#2F7D95"/>
+  <text x="657" y="223" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#2F7D95">추론 실행</text>
+
+  <!-- Column 3: Local Model Runtime -->
+  <rect x="694" y="102" width="230" height="270" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="710" y="134" class="sans" font-size="18" font-weight="700" fill="#1E293B">로컬 모델</text>
+  <text x="710" y="160" class="mono" font-size="15" font-weight="600" fill="#2F7D95">qwen2.5:3b</text>
+
+  <!-- Model Sub-card 1: GPU -->
+  <rect x="710" y="178" width="198" height="84" rx="8" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1.2"/>
+  <text x="724" y="204" class="sans" font-size="15" font-weight="700" fill="#15803D">Metal GPU 가속</text>
+  <text x="724" y="228" class="sans" font-size="15" fill="#1E293B">100% GPU 적재</text>
+  <text x="724" y="250" class="sans" font-size="15" fill="#64748B">실행 메모리 약 2.2 GB</text>
+
+  <!-- Model Sub-card 2: Disk -->
+  <rect x="710" y="274" width="198" height="84" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.2"/>
+  <text x="724" y="300" class="sans" font-size="15" font-weight="700" fill="#1E293B">로컬 저장소</text>
+  <text x="724" y="324" class="mono" font-size="15" font-weight="600" fill="#1E293B">~/.ollama</text>
+  <text x="724" y="346" class="sans" font-size="15" fill="#64748B">디스크 약 1.9 GB</text>
+</svg>

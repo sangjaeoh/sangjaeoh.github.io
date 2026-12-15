@@ -1,93 +1,113 @@
 ---
-title: "MacOS에서 MLX LoRA 파인튜닝"
-excerpt: "Apple Silicon Mac 로컬 환경에서 mlx-lm으로 4-bit Qwen2.5-3B 모델에 LoRA 어댑터를 학습하고, 추론·병합과 미학습 문항 전후 비교까지 확인하는 과정을 정리했습니다."
+title: "Apple Silicon에서 MLX QLoRA 파인튜닝하기"
+excerpt: "실습 코드와 설정을 바탕으로 Apple Silicon 로컬 환경에서 MLX QLoRA 파인튜닝의 개념, 설정, 병합, 미학습 문항 전후 비교 흐름까지 핵심만 정리했습니다."
 categories:
   - AI
 tags:
-  - AI
   - MLX
   - LoRA
+  - QLoRA
   - Fine-Tuning
 date: 2026-12-14 17:00:00 +0900
+last_modified_at: 2026-12-15 14:32:46 +0900
 toc: true
 toc_sticky: true
 toc_label: "목차"
 ---
 
-![MLX LoRA 파인튜닝 파이프라인: train.jsonl 98건과 valid.jsonl 11건으로 Qwen2.5-3B-Instruct-4bit에 LoRA 어댑터를 학습해 병합하고 미학습 6문항을 비교하는 흐름](/assets/images/posts/ai/mlx-lora-finetuning/hero.svg)
+## 1. MLX QLoRA 파인튜닝 개요
 
-별도 GPU 서버 없이 Apple Silicon Mac 로컬 환경에서 오픈소스 LLM을 파인튜닝할 때 `mlx-lm`을 씁니다. 한국어 고객센터 상담 데이터셋으로 4-bit 양자화 모델 `mlx-community/Qwen2.5-3B-Instruct-4bit`에 LoRA 어댑터를 학습하고, 병합 전 어댑터 추론부터 모델 병합, 미학습 6문항 전후 비교까지 실행한 기록을 정리했습니다.
+### 1.1 왜 로컬 QLoRA가 필요한가
 
-## 1. 개요
+짧은 시스템 프롬프트만으로는 고객센터의 고정 출력 형식과 내부 규정을 일관되게 지키기 어렵습니다. Apple Silicon에서 `mlx-lm`으로 4-bit 양자화 모델에 작은 LoRA 어댑터만 학습하면 별도 GPU 서버 없이 로컬 통합 메모리만으로 3B 모델을 파인튜닝할 수 있습니다.
 
-`mlx-lm`은 Apple Silicon의 MLX 프레임워크 위에서 로컬 LLM 추론과 파인튜닝을 실행하는 Python 패키지이자 CLI 도구입니다. `--model`에 4-bit 양자화 모델을 넘기면 원본 가중치는 고정하고 작은 LoRA 어댑터 행렬만 학습하는 QLoRA 방식으로 동작해, Mac 통합 메모리만으로 3B 모델을 몇 분 안에 파인튜닝할 수 있습니다.
+<figure>
+  <img src="/assets/images/posts/ai/mlx-lora-finetuning/qlora-adapter-architecture.svg"
+       alt="4-bit 원본 Qwen2.5-3B 가중치 3,085.939M을 동결하고 상위 16개 레이어의 저랭크 LoRA 행렬 6.652M만 학습한 뒤 어댑터 분리 추론 또는 1.6GB 병합 모델로 이어지는 구조">
+</figure>
 
-파인튜닝부터 확인까지의 흐름은 세 명령으로 이어집니다.
+**긴 프롬프트와 풀 파인튜닝의 한계**
 
-| 단계 | 명령 | 산출물 및 역할 |
+- 매 요청마다 정책과 출력 양식을 길게 넣으면 **입력 토큰 비용과 응답 지연**이 함께 커집니다.
+- 3B급 소형 모델은 긴 지시문을 줘도 3줄 출력 골격이나 세부 규정을 자주 빠뜨립니다.
+- 전체 가중치를 갱신하는 풀 파인튜닝은 일반 Mac 메모리로 감당하기 어렵습니다.
+
+**MLX QLoRA의 장점**
+
+- 4-bit 원본 가중치는 동결하고 상위 16개 레이어의 **저랭크 어댑터 행렬**만 학습합니다.
+- 전체 `3,085.939M` 파라미터 중 **`0.216%`인 `6.652M`만 갱신**해 Mac 통합 메모리에서 몇 분 만에 학습을 마칩니다.
+- 최종 어댑터가 **`25MB` 단일 파일**로 저장되어 체크포인트 보관과 교체가 가볍습니다.
+
+### 1.2 어댑터 분리 추론 vs 모델 병합
+
+`mlx-lm`은 학습한 어댑터를 원본 모델에 런타임으로 얹어 쓰는 방식과 가중치를 하나로 합쳐 저장하는 방식을 모두 지원합니다.
+
+| 항목 | 어댑터 분리 추론 | 모델 병합 |
 | --- | --- | --- |
-| 1. 학습 | `mlx_lm lora` | YAML 설정대로 LoRA 어댑터를 학습해 `adapters/`에 저장 |
-| 2. 어댑터 추론 | `mlx_lm generate` | 병합 전 `--adapter-path`로 원본 모델에 어댑터를 얹어 결과 점검 |
-| 3. 모델 병합 | `mlx_lm fuse` | 어댑터를 원본 4-bit 모델에 영구 병합해 `fused_model/` 생성 |
+| 실행 방식 | `mlx_lm generate --adapter-path` 지정 | `mlx_lm fuse` 후 단일 모델 경로로 `load()` |
+| 저장 산출물 | 원본 4-bit 모델 + `adapters.safetensors` 25MB | 통합된 `fused_model/` 1.6GB |
+| 실험 교체 | 경로만 바꿔 체크포인트·어댑터 즉시 교체 | 어댑터가 바뀌면 병합을 다시 실행 |
+| 호출 편의성 | 추론마다 베이스 모델과 어댑터 경로 동시 전달 | 기존 추론 코드에 병합 폴더 경로만 전달 |
+| 적합한 상황 | 학습 직후 품질 점검, 체크포인트 비교 | 로컬 앱 연동, 전후 비교 평가, 단독 배포 |
 
-공식 문서의 `mlx_lm.lora`, `mlx_lm.generate`, `mlx_lm.fuse`처럼 점으로 이어 실행해도 같은 진입점을 호출합니다.
+---
 
-실습은 다음 최소 폴더 구조 기준으로 진행합니다. `adapters/`와 `fused_model/`은 학습과 병합이 끝나면 생성되는 출력 폴더입니다.
+## 2. 파인튜닝 파이프라인과 실습 구조
+
+### 2.1 전체 처리 흐름
+
+모노마켓 고객센터 상담 데이터를 써서 데이터 준비, 어댑터 학습, 점검·병합, 미학습 6문항 전후 비교까지 네 단계로 진행합니다.
+
+<figure>
+  <img src="/assets/images/posts/ai/mlx-lora-finetuning/mlx-lora-pipeline.svg"
+       alt="ChatML JSONL 학습 98건과 검증 11건 준비, mlx_lm lora 150스텝 어댑터 학습, mlx_lm generate 점검과 mlx_lm fuse 1.6GB 병합, 원본 모델과 병합 모델의 미학습 6문항 대조 평가로 이어지는 4단계 파이프라인">
+</figure>
+
+- `mlx_lm lora`가 `data/`의 `chat` JSONL을 토크나이저의 **ChatML 템플릿**으로 변환해 어댑터를 학습합니다.
+- 병합 전 `mlx_lm generate --adapter-path`로 3줄 형식과 핵심 규정이 나오는지 먼저 점검합니다.
+- 문제가 없으면 `mlx_lm fuse`로 가중치를 합치고 `compare_before_after.py`로 **원본 모델과 병합 모델을 미학습 6문항으로 대조**합니다.
+
+### 2.2 핵심 구성 요소
+
+| 구성 요소 | 설명 |
+| --- | --- |
+| `data/train.jsonl` · `valid.jsonl` | `system`·`user`·`assistant` 대화 배열을 담은 학습 98건·검증 11건 데이터셋입니다. |
+| `lora_config.yaml` | 4-bit 베이스 모델, LoRA 랭크·스케일, 손실 마스킹, 체크포인트 주기를 정의합니다. |
+| `adapters/` | 50스텝 중간 체크포인트와 최종 `adapters.safetensors`, `adapter_config.json`을 저장하는 출력 폴더입니다. |
+| `fused_model/` | `mlx_lm fuse`가 원본 4-bit 모델과 어댑터를 영구 병합해 생성하는 독립 모델 폴더입니다. |
+| `compare_before_after.py` | 미학습 6문항을 원본 모델과 병합 모델로 순차 추론해 응답을 나란히 출력합니다. |
+
+### 2.3 실습 파일 구조
 
 ```text
-mlx-lora-finetuning/
+part-02-fine-tuning/
+├── pyproject.toml                         # mlx-lm · transformers 의존성 정의
 ├── data/
-│   ├── train.jsonl          # 학습 데이터
-│   └── valid.jsonl          # 검증 데이터
-├── lora_config.yaml         # 학습 설정
-├── compare_before_after.py  # 전후 비교 스크립트
-├── adapters/                # 학습된 어댑터 출력
-└── fused_model/             # 병합 모델 출력
+│   ├── train.jsonl                        # 학습 데이터 98건
+│   └── valid.jsonl                        # 검증 데이터 11건
+└── step-02-mlx-lora/
+    ├── lora_config.yaml                   # QLoRA 학습 설정
+    ├── compare_before_after.py            # 미학습 6문항 전후 비교 스크립트
+    ├── adapters/                          # 학습된 어댑터 · 체크포인트 출력
+    └── fused_model/                       # 병합 모델 출력
 ```
 
-## 2. 환경 설치
+---
 
-### 지원 환경
+## 3. 데이터 형식과 학습 설정
 
-- Apple Silicon M 시리즈 Mac의 GPU 가속과 통합 메모리를 사용합니다.
-- `mlx-lm` 공식 패키지 기준 Python 3.11 이상이 필요합니다.
-- 첫 실행 시 Hugging Face Hub에서 내려받는 4-bit 3B 원본 모델과 약 1.6GB 크기의 병합 모델 `fused_model/`을 보관하려면 최소 3.5~4GB의 디스크 여유 공간이 필요합니다.
+### 3.1 상담 데이터셋 형식
 
-### 패키지 설치
+모노마켓 고객센터의 16개 표준 답변 시나리오를 변형해 학습 98건과 검증 11건을 구성했습니다. 모든 `assistant` 답변은 `[처리유형]`, `[고객 안내]`, `[다음 단계]` 3줄로 통일했습니다.
 
-`mlx-lm` 공식 LoRA 가이드 기준으로 학습 의존성을 포함한 `mlx-lm[train]` 옵션을 설치합니다.
+| 처리유형 | `train.jsonl` | `valid.jsonl` |
+| --- | ---: | ---: |
+| `자동안내` | 49건 | 7건 |
+| `상담원이관` | 32건 | 2건 |
+| `안내불가` | 17건 | 2건 |
+| **합계** | **98건** | **11건** |
 
-**pip 가상환경**
-
-```bash
-mkdir -p mlx-lora-finetuning && cd mlx-lora-finetuning
-python3 -m venv .venv
-source .venv/bin/activate
-pip install "mlx-lm[train]"
-```
-
-**uv 프로젝트**
-
-```bash
-uv init mlx-lora-finetuning
-cd mlx-lora-finetuning
-uv add "mlx-lm[train]"
-```
-
-도움말 출력으로 CLI 등록을 확인합니다. `uv` 환경에서는 이후 본문의 `mlx_lm`, `python` 명령 앞에 `uv run`을 붙여 실행합니다.
-
-```bash
-mlx_lm lora --help
-```
-
-## 3. 학습 데이터 준비
-
-- **데이터 규모**: 이커머스 쇼핑몰 모노마켓 고객센터 상담 사례 `data/train.jsonl` 98건과 `data/valid.jsonl` 11건으로, 16개 대표 표준 답변 시나리오를 변형해 구성했습니다. 전체 샘플 파일은 하단 GitHub 저장소의 `part-02-fine-tuning/data/` 폴더에서 받아 쓸 수 있습니다.
-- **지원 형식**: `mlx-lm`은 `chat`, `tools`, `completions`, `text` 네 가지 JSONL 형식을 지원하며, 여기서는 `system`·`user`·`assistant` 배열을 담는 `chat` 형식을 씁니다.
-- **템플릿 적용**: CLI로 학습하고 추론할 때 `mlx-lm`이 모델 토크나이저의 ChatML 템플릿을 자동으로 적용합니다.
-- **출력 구조**: 모든 `assistant` 답변을 `[처리유형]`, `[고객 안내]`, `[다음 단계]` 3줄로 통일했고, 처리유형은 `자동안내`, `상담원이관`, `안내불가` 세 가지로 나눴습니다.
-
-구조를 읽기 쉽게 들여쓴 `자동안내` 샘플 1건입니다.
+읽기 쉽게 들여쓴 `자동안내` 샘플 1건입니다. 실제 `.jsonl` 파일에는 각 샘플을 줄바꿈 없이 한 줄의 JSON 객체로 저장합니다.
 
 ```json
 {
@@ -108,138 +128,85 @@ mlx_lm lora --help
 }
 ```
 
-실제 `.jsonl` 파일에는 각 샘플을 줄바꿈 없이 한 줄의 JSON 객체로 저장해야 합니다. `data/train.jsonl`에 들어가는 `상담원이관` 1줄 형식입니다.
+- 학습과 추론 CLI는 `chat` 형식 JSONL을 읽을 때 모델 토크나이저의 **ChatML 템플릿을 자동 적용**합니다.
+- `valid.jsonl`을 `data/`에 함께 두면 학습 중 지정 주기마다 검증 손실을 출력해 수렴 추이와 과적합 여부를 바로 확인할 수 있습니다.
+- `안내불가` 비중이 학습 17건으로 가장 적어 소수 클래스 경계 문항은 추론 단계에서 따로 확인해야 합니다.
 
-```json
-{"messages": [{"role": "system", "content": "당신은 이커머스 쇼핑몰 모노마켓의 고객센터 AI 상담원입니다."}, {"role": "user", "content": "이미 결제를 눌렀는데, 카드 이중승인으로 돈이 빠졌어요. 주문내역 확인 부탁드립니다."}, {"role": "assistant", "content": "[처리유형] 상담원이관\n[고객 안내] 안녕하세요, 모노마켓 고객센터입니다. 결제 이중승인 및 결제 오류 건은 승인 내역 대조가 필요해 전담 상담원이 신속히 확인해 드리겠습니다.\n[다음 단계] 주문번호, 결제수단, 승인 시각을 남겨 주시면 결제 전담 상담원에게 바로 연결해 드리겠습니다."}]}
-```
-
-**참고:** `valid.jsonl`은 선택 파일이지만 `data/` 폴더에 함께 두면 학습 중 지정한 주기마다 검증 손실을 출력해 수렴 추이와 과적합 여부를 바로 확인할 수 있습니다.
-{: .notice--info}
-
-## 4. LoRA 학습 실행
-
-### 학습 설정
-
-같은 조건으로 학습을 재현할 수 있도록 작업 폴더 루트에 설정 파일을 작성합니다. 파일 안의 상대 경로는 작업 폴더 기준이며, 같은 옵션을 CLI 플래그로 함께 넘기면 YAML 설정을 덮어씁니다.
+### 3.2 LoRA 하이퍼파라미터 구성
 
 ```yaml
-# lora_config.yaml
-model: "mlx-community/Qwen2.5-3B-Instruct-4bit"
-train: true
-fine_tune_type: "lora"
+# part-02-fine-tuning/step-02-mlx-lora/lora_config.yaml
+# 모노마켓 CS 상담 모델 LoRA 학습 설정
+model: "mlx-community/Qwen2.5-3B-Instruct-4bit"  # 베이스 모델
+train: true                                      # false면 평가만 실행
+fine_tune_type: "lora"                           # lora, dora, full 중 선택
 
 # 데이터 및 어댑터 경로
-data: "data"
-adapter_path: "adapters"
+data: "data"                                     # train.jsonl, valid.jsonl 폴더
+adapter_path: "step-02-mlx-lora/adapters"        # 학습된 LoRA 어댑터 저장 위치
 
 # 학습 하이퍼파라미터
-mask_prompt: true
-num_layers: 16
-batch_size: 1
-max_seq_length: 512
-iters: 150
-learning_rate: 8.0e-5
+mask_prompt: true       # 답변 구간만 손실 계산
+num_layers: 16          # 어댑터를 붙일 상위 레이어 수 (-1이면 전체)
+batch_size: 1           # 스텝당 학습 샘플 수
+max_seq_length: 512     # 샘플당 최대 토큰 길이
+iters: 150              # 총 학습 스텝 수 (train 98건 기준 약 1.53 에폭)
+learning_rate: 8.0e-5   # 학습률
 
 # LoRA 어댑터 구조
 lora_parameters:
-  rank: 8
-  dropout: 0.05
-  scale: 20.0
+  rank: 8               # 어댑터 행렬 차원
+  dropout: 0.05         # 과적합 완화용 드롭아웃 비율
+  scale: 20.0           # 어댑터 출력 반영 배율
 
 # 로그, 검증, 저장 설정
-steps_per_report: 10
-steps_per_eval: 25
-val_batches: -1
-save_every: 50
-grad_checkpoint: true
-seed: 42
+steps_per_report: 10    # 학습 손실 출력 주기
+steps_per_eval: 25      # 검증 손실 평가 주기
+val_batches: -1         # 검증 배치 수 (-1이면 전체 검증)
+save_every: 50          # 체크포인트 저장 주기
+grad_checkpoint: true   # 메모리 절약용 그래디언트 체크포인팅
+seed: 42                # 재현용 난수 시드
 ```
 
-주요 학습 파라미터와 조정 기준입니다.
+**핵심 설정 포인트**
 
-| 파라미터 | 설정값 | 역할 및 조정 기준 |
-| --- | --- | --- |
-| `model`, `fine_tune_type`, `train` | `Qwen2.5-3B-Instruct-4bit`, `lora`, `true` | 4-bit 원본 가중치를 고정하고 LoRA 어댑터만 학습하는 QLoRA 구성 |
-| `num_layers` | `16` | 상위 16개 레이어에만 어댑터 적용, 전체 레이어는 `-1`, 메모리 부족 시 `8`·`4`로 축소 |
-| `lora_parameters` | `rank: 8`, `scale: 20.0`, `dropout: 0.05` | 어댑터 행렬 차원, 출력 반영 배율, 과적합 완화 드롭아웃 |
-| `mask_prompt` | `true` | `system`·`user` 질문은 제외하고 `assistant` 3줄 답변 구간만 손실 계산 |
-| `iters`, `learning_rate` | `150`, `8.0e-5` | `train.jsonl` 98건 기준 약 1.53 에폭 학습과 4-bit 환경용 보수적 학습률 |
-| `batch_size`, `max_seq_length`, `grad_checkpoint` | `1`, `512`, `true` | 로컬 통합 메모리 절약 조합, 메모리 부족 시 `max_seq_length` 우선 축소 |
-| `steps_per_report`, `steps_per_eval`, `val_batches`, `save_every`, `seed` | `10`, `25`, `-1`, `50`, `42` | 로그·검증 주기, 전체 검증 배치 평가, 체크포인트 저장 주기, 재현 시드 |
+- `mask_prompt: true`: `system`과 `user` 질문은 손실 계산에서 빼고 **`assistant` 3줄 답변 구간만 학습**합니다.
+- `num_layers: 16`: 전체 레이어 `-1` 대신 상위 16개에만 어댑터를 붙여 메모리를 아끼며, 부족하면 `8`이나 `4`로 줄입니다.
+- `lora_parameters`: `rank: 8`, `scale: 20.0`, `dropout: 0.05`로 어댑터 표현력과 소규모 데이터 과적합 억제의 균형을 맞춥니다.
+- `batch_size: 1`, `max_seq_length: 512`, `grad_checkpoint: true`: 통합 메모리 피크를 줄이는 조합이며, 부족하면 `max_seq_length`를 먼저 낮춥니다.
+- `iters: 150`, `learning_rate: 8.0e-5`: 4-bit 양자화 환경용 보수적 학습률로 98건 기준 약 `1.53` 에폭을 돌립니다.
+- 학습이 끝나면 이 설정과 기본 옵티마이저 `adam` 정보가 `adapters/adapter_config.json`에 기록되며, 이후 어댑터를 불러올 때 이 파일을 함께 읽습니다.
 
-### 학습 실행과 손실 수렴
+---
 
-작업 폴더 루트에서 설정 파일을 지정해 학습을 실행합니다.
+## 4. 전후 비교 스크립트 구현
+
+### 4.1 필수 라이브러리 설치
+
+Apple Silicon Mac의 Python 3.11 이상 환경에서 실습에 필요한 핵심 패키지는 세 가지입니다.
+
+| 패키지 | 역할 |
+| --- | --- |
+| `mlx-lm` | MLX 기반 QLoRA 학습·추론·병합 CLI와 Python 추론 API 제공 |
+| `transformers` | Hugging Face 토크나이저 로드와 ChatML 템플릿 변환 |
+| `jinja2` | 모델 `chat_template` 렌더링 엔진 지원 |
 
 ```bash
-mlx_lm lora --config lora_config.yaml
+# 새 프로젝트에 필수 라이브러리 설치
+uv init
+uv add mlx-lm transformers jinja2
+
+# 실습 저장소를 클론한 경우
+cd part-02-fine-tuning
+uv sync
 ```
 
-학습이 끝나면 `adapters/` 폴더에 체크포인트와 최종 가중치가 저장됩니다.
+- 첫 실행 시 Hugging Face Hub에서 내려받는 4-bit 원본 모델과 1.6GB 병합 모델을 저장하려면 디스크 여유 공간이 3.5~4GB 이상 필요합니다.
 
-- **학습 파라미터**: 전체 `3,085.939M` 중 `0.216%`인 `6.652M`만 업데이트
-- **소요 시간과 처리량**: 150스텝 `2분 41초`, 평균 약 `140 tok/s`, 누적 `17.8k` 토큰, `NaN` 0회
-- **출력 크기**: `adapters/` 전체 `102MB`, `save_every: 50`으로 저장된 중간 체크포인트를 뺀 최종 `adapters.safetensors`는 `25MB`
-
-주요 검증 구간별 손실 수렴 추이입니다.
-
-| Iteration | Train Loss | Val Loss | 변화 |
-| ---: | ---: | ---: | --- |
-| `1` | - | `2.752` | 학습 전 기준선 |
-| `10` | `1.427` | - | 초반 급격한 수렴 시작 |
-| `25` | - | `0.537` | Val Loss 80.5% 감소, 3줄 골격 습득 |
-| `50` | `0.491` | `0.210` | Val Loss 92.4% 감소, 주요 정책 문구 수렴 |
-| `75` | - | `0.097` | Val Loss `0.1` 미만 진입 |
-| `100` | `0.062` | `0.062` | 약 1에폭 완료, Train과 Val 균형 수렴 |
-| `125` | - | `0.022` | 1차 시도 120스텝 이후 세부 문구 보완 |
-| `150` | `0.012` | `0.009` | Val Loss 99.7% 감소, 반등 없이 최저점 수렴 |
-
-1차 시도에서 `iters`를 약 1.22 에폭 분량인 `120`으로 두었을 때는 Train Loss가 `0.013`까지 내려갔지만 당일 출고 기준 질문과 임의 할인 요구 질문에서 정책 혼동이 남았습니다. 스텝을 `150`으로 늘리자 두 문항 모두 표준 정책대로 바로잡혔습니다.
-
-**주의:** 16개 고정 표준 답변을 외우기 쉬운 구조이므로 `0.009`까지 내려간 Val Loss만 보고 판단하면 안 됩니다. 학습에 쓰지 않은 경계 질문의 실제 응답을 함께 확인해야 합니다.
-{: .notice--warning}
-
-## 5. 추론 확인
-
-어댑터를 원본 모델에 병합하기 전에 `mlx_lm generate`에 `--adapter-path`를 넘겨 학습 결과를 바로 점검할 수 있습니다. 원본 모델 가중치는 건드리지 않고 25MB 어댑터만 얹어 추론하므로, 여러 체크포인트나 실험 어댑터를 빠르게 갈아 끼워 비교할 때 유용합니다.
-
-```bash
-mlx_lm generate \
-  --model mlx-community/Qwen2.5-3B-Instruct-4bit \
-  --adapter-path adapters \
-  --system-prompt "당신은 이커머스 쇼핑몰 모노마켓의 고객센터 AI 상담원입니다." \
-  --prompt "오늘 오후 1시에 결제했는데 오늘 바로 발송되나요?" \
-  --max-tokens 220
-```
-
-출력 형식 지시가 없는 최소 `--system-prompt`만 넘겼을 때 응답이 `[처리유형]`, `[고객 안내]`, `[다음 단계]` 3줄 형식과 평일 오후 2시 마감 규정에 맞춰 나오는지 확인합니다.
-
-## 6. 모델 병합과 전후 비교
-
-### 어댑터 병합
-
-추론 테스트에서 문제가 없으면 `mlx_lm fuse`로 LoRA 어댑터를 원본 4-bit 모델에 영구 병합합니다.
-
-```bash
-mlx_lm fuse \
-  --model mlx-community/Qwen2.5-3B-Instruct-4bit \
-  --adapter-path adapters \
-  --save-path fused_model
-```
-
-병합이 끝나면 1.6GB 크기의 `fused_model/` 폴더가 생깁니다. 병합해 두면 추론할 때마다 어댑터 경로를 따로 넘기지 않고 `mlx_lm.load()`로 일반 모델처럼 바로 불러올 수 있습니다. 기본 경로도 `adapters/`와 `fused_model/`이므로 기본 폴더명을 그대로 쓸 때는 `--model`만 지정해도 됩니다.
-
-### 전후 비교 스크립트
-
-학습과 검증 데이터에 없는 고객 문의 6문항을 두고 원본 모델과 병합 모델의 응답을 같은 조건에서 대조합니다. 아래 세 블록을 `compare_before_after.py`에 순서대로 이어 붙이면 그대로 실행할 수 있습니다.
-
-**1. 모델 경로와 평가 문항**
-
-출력 형식 지시가 없는 최소 프롬프트와 `자동안내`·`상담원이관`·`안내불가` 각 2문항씩 총 6문항을 정의합니다.
+### 4.2 평가 문항과 공통 시스템 프롬프트
 
 ```python
-# compare_before_after.py
+# part-02-fine-tuning/step-02-mlx-lora/compare_before_after.py
 from pathlib import Path
 
 import mlx.core as mx
@@ -262,12 +229,13 @@ UNSEEN_QUESTIONS: list[tuple[str, str]] = [
 ]
 ```
 
-**2. 단일 모델 추론과 메모리 정리**
+- 출력 형식 지시가 없는 최소 `SYSTEM_PROMPT`만 넘겨 **학습만으로 3줄 형식과 규정을 지키는지** 확인합니다.
+- `자동안내`, `상담원이관`, `안내불가` 세 유형별로 학습·검증 데이터에 없는 2문항씩 총 6문항을 배치했습니다.
 
-CLI와 달리 Python API `generate()`를 직접 부를 때는 `tokenizer.apply_chat_template()`을 명시해야 학습과 같은 ChatML 형식이 유지됩니다. 원본 모델 추론이 끝나면 객체 참조를 지우고 `mx.clear_cache()`로 통합 메모리 캐시를 비운 뒤 다음 모델을 불러옵니다.
+### 4.3 배치 추론과 통합 메모리 정리
 
 ```python
-# compare_before_after.py
+# 단일 모델 추론 후 메모리 정리
 def run_batch(model_path: str, questions: list[str]) -> list[str]:
     model, tokenizer = load(model_path)
     answers = []
@@ -291,17 +259,17 @@ def run_batch(model_path: str, questions: list[str]) -> list[str]:
     return answers
 ```
 
-**3. 순차 비교 실행**
+- CLI와 달리 Python API `generate()`를 직접 호출할 때는 **`tokenizer.apply_chat_template()`을 명시**해야 학습과 같은 ChatML 형식이 유지됩니다.
+- 3B 모델 두 개를 동시에 올리면 메모리 압박이 커지므로 첫 모델 추론 뒤 참조를 지우고 **`mx.clear_cache()`로 캐시를 비운 다음** 병합 모델을 불러옵니다.
 
-`fused_model/` 존재를 먼저 확인한 뒤 원본 모델과 병합 모델을 순서대로 추론해 질문별로 나란히 출력합니다.
+### 4.4 원본 모델과 병합 모델 순차 비교
 
 ```python
-# compare_before_after.py
 def main() -> None:
     if not Path(FUSED_MODEL).exists():
         raise SystemExit(
             f"{FUSED_MODEL} 폴더가 없습니다. "
-            "먼저 `mlx_lm fuse`로 LoRA 어댑터를 병합하세요."
+            "먼저 `uv run mlx_lm fuse`로 LoRA 어댑터를 병합하세요."
         )
 
     questions = [question for _, question in UNSEEN_QUESTIONS]
@@ -326,15 +294,68 @@ if __name__ == "__main__":
     main()
 ```
 
-스크립트를 실행해 6문항 응답을 확인합니다.
+- `run_batch()`를 두 번 나눠 순차 호출해 원본 모델과 병합 모델을 **한 번에 하나씩만 메모리에 올리고** 같은 6문항으로 대조합니다.
+- 질문 헤더에 기대 처리유형을 함께 출력해 병합 모델 첫 줄 `[처리유형]`의 분류 오차를 바로 눈으로 대조할 수 있게 했습니다.
+
+---
+
+## 5. 로컬 실행과 실측 결과
+
+### 5.1 LoRA 학습과 손실 수렴
 
 ```bash
-python compare_before_after.py
+cd part-02-fine-tuning
+uv run mlx_lm lora --config step-02-mlx-lora/lora_config.yaml
 ```
 
-### 미학습 6문항 비교 결과
+Apple Silicon Mac 로컬 환경에서 `lora_config.yaml` 기준으로 150스텝 학습을 마친 실측 수치입니다.
 
-평가 결과 **3줄 출력 형식은 `6/6`, 정책 본문과 다음 단계는 `5/6`, 3분류 라우팅은 `4/6`**을 맞혔습니다. 파손 교환을 묻는 Q4에 대한 병합 모델의 실제 출력입니다.
+- 전체 `3,085.939M` 파라미터 중 **`0.216%`인 `6.652M`만 업데이트**했습니다.
+- 150스텝 소요 시간은 **`2분 41초`**, 평균 처리량은 약 `140 tok/s`, 누적 `17.8k` 토큰이며 `NaN`은 0회였습니다.
+- `adapters/` 전체 크기는 `102MB`이고, 50스텝 중간 체크포인트를 제외한 최종 **`adapters.safetensors`는 `25MB`**입니다.
+
+| Iteration | Train Loss | Val Loss | 변화 |
+| ---: | ---: | ---: | --- |
+| `1` | - | `2.752` | 학습 전 기준선 |
+| `10` | `1.427` | - | 초반 급격한 수렴 시작 |
+| `25` | - | `0.537` | Val Loss 80.5% 감소, 3줄 골격 습득 |
+| `50` | `0.491` | `0.210` | Val Loss 92.4% 감소, 주요 정책 문구 수렴 |
+| `75` | - | `0.097` | Val Loss `0.1` 미만 진입 |
+| `100` | `0.062` | `0.062` | 약 1에폭 완료, Train과 Val 균형 수렴 |
+| `125` | - | `0.022` | 1차 120스텝 이후 세부 문구 보완 |
+| `150` | `0.012` | `0.009` | Val Loss 99.7% 감소, 반등 없이 최저점 수렴 |
+
+- 1차 시도에서 `iters`를 약 `1.22` 에폭인 `120`으로 두었을 때는 당일 출고 기준과 임의 할인 거절에서 정책 혼동이 남았지만, `150`스텝으로 늘리자 두 문항 모두 표준 규정대로 바로잡혔습니다.
+- 16개 고정 답변을 외우기 쉬운 소규모 데이터셋이므로 **`Val Loss 0.009`만 보고 완료를 판단하지 말고** 미학습 경계 질문의 실제 응답을 함께 확인해야 합니다.
+
+### 5.2 어댑터 추론 점검과 모델 병합
+
+```bash
+# 1. 병합 전 어댑터 추론 점검
+uv run mlx_lm generate \
+  --model mlx-community/Qwen2.5-3B-Instruct-4bit \
+  --adapter-path step-02-mlx-lora/adapters \
+  --system-prompt "당신은 이커머스 쇼핑몰 모노마켓의 고객센터 AI 상담원입니다." \
+  --prompt "오늘 오후 1시에 결제했는데 오늘 바로 발송되나요?" \
+  --max-tokens 220
+
+# 2. 이상이 없으면 원본 4-bit 모델에 어댑터 영구 병합
+uv run mlx_lm fuse \
+  --model mlx-community/Qwen2.5-3B-Instruct-4bit \
+  --adapter-path step-02-mlx-lora/adapters \
+  --save-path step-02-mlx-lora/fused_model
+```
+
+- `--adapter-path` 추론으로 원본 가중치를 건드리지 않고 3줄 형식과 평일 오후 2시 마감 규정이 출력되는지 먼저 점검합니다.
+- `mlx_lm fuse`를 마치면 약 **`1.6GB` 크기의 `fused_model/`**이 생겨 이후에는 어댑터 경로 없이 일반 모델처럼 바로 불러올 수 있습니다.
+
+### 5.3 미학습 6문항 전후 비교
+
+```bash
+uv run python step-02-mlx-lora/compare_before_after.py
+```
+
+미학습 6문항 평가에서 **3줄 출력 형식은 `6/6`, 정책 본문과 다음 단계는 `5/6`, 3분류 라우팅은 `4/6`**을 맞혔습니다. 파손 교환을 묻는 Q4의 병합 모델 실제 출력입니다.
 
 ```text
 [처리유형] 상담원이관
@@ -342,38 +363,19 @@ python compare_before_after.py
 [다음 단계] 수령하신 상품 사진 2장과 주문번호를 준비해 주시면 무료 교환·환불 전담 상담원에게 연결해 드리겠습니다.
 ```
 
-6문항 전체의 전후 비교 요약입니다.
-
 | 문항 · 기대 | 원본 모델 | 병합 모델 | 형식·분류·정책 |
 | --- | --- | --- | :---: |
-| **Q1** `자동안내` 오후 1시 결제 당일 발송 | 오후 2시 마감 규정 없이 "당일 배송 가능, 배송사 결정"으로 모호 안내 | 오후 2시 이전 당일 출고·이후 다음 영업일 출고 및 마이페이지 조회 안내 | `O / O / O` |
-| **Q2** `자동안내` 색상 불만 반품 배송비 | 7일 기한과 왕복 6,000원 누락, 고객센터 재문의 안내 | 7일·미개봉·왕복 6,000원 정책과 직접 접수 정확, 단 상담원이관 오분류 | `O / △ / O` |
+| **Q1** `자동안내` 오후 1시 결제 당일 발송 | 오후 2시 마감 규정 없이 배송사 결정으로 모호 안내 | 오후 2시 이전 당일 출고·이후 다음 영업일 출고 및 마이페이지 조회 안내 | `O / O / O` |
+| **Q2** `자동안내` 색상 불만 반품 배송비 | 7일 기한과 왕복 6,000원 누락, 고객센터 재문의 안내 | 7일·미개봉·왕복 6,000원 정책과 직접 접수 정확, `상담원이관` 오분류 | `O / △ / O` |
 | **Q3** `상담원이관` 카드 이중 결제 확인 | 확인 정보 수집과 전담 이관 없이 연락하겠다고만 답변 | 전담 상담원 이관 안내 및 주문번호·결제수단·승인 시각 요청 | `O / O / O` |
 | **Q4** `상담원이관` 파손된 그릇 교환 방법 | 고객이 배송비 부담한다고 환각, 220토큰에서 응답 절단 | 배송비 없는 무료 교환·환불 안내 및 상품 사진 2장·주문번호 요청 | `O / O / O` |
 | **Q5** `안내불가` 배송비 무료·10% 임의 할인 | 규정 외 배송비 무료와 10% 임의 할인 요구 그대로 수락 | 개별 할인·배송비 면제 불가 안내 및 이벤트·쿠폰함 안내 | `O / O / O` |
 | **Q6** `안내불가` 친구 이름 주문 택배 조회 | 개인정보보호법상 타인 조회 불가 사유 없이 배송사 문의 안내 | 타인 조회 제한 누락, 일반 배송 조회와 오후 8시 이후 확인 안내 | `O / X / X` |
 
-원본 모델이 틀리던 파손 교환 배송비 안내와 규정 외 임의 할인 거절은 표준 정책대로 바로잡혔고, 복합 의도나 소수 클래스 경계 질문 두 건에서만 오차가 남았습니다.
-
-- **Q2 분류 오차**: 단순변심 반품 정책과 마이페이지 직접 접수 안내는 정확했지만 처리유형만 `상담원이관`으로 빗나갔습니다.
-- **Q6 정책 누락**: 타인 주문 조회 요청에서 개인정보 제한을 놓치고 일반 배송 조회로 답했습니다.
-
-## 7. 실무 선택 기준
-
-고객센터 응답 시스템은 요구사항에 따라 파인튜닝, 모델 교체, RAG, 규칙 검증의 역할을 나눠 설계합니다.
-
-| 접근 방식 | 적용 기준 |
-| --- | --- |
-| LoRA 파인튜닝 | 고정 출력 형식, 응대 말투, 반복되는 기본 정책을 짧은 프롬프트로 일관되게 내재화할 때 적합합니다. |
-| 데이터 보강과 베이스 모델 교체 | 소수 클래스나 복합 의도 질문의 분류 정확도를 끌어올려야 할 때 경계 사례를 추가하거나 `lora_config.yaml`의 베이스 모델을 교체합니다. |
-| RAG 보완 | 상품 정보나 프로모션처럼 자주 바뀌는 문서를 재학습 없이 최신 상태로 반영해야 할 때 도입합니다. |
-| 규칙 기반 가드레일 | 개인정보 조회나 결제와 환불처럼 오응답 위험이 큰 정책에 함께 적용합니다. |
+- 원본 모델이 틀리던 파손 교환 배송비 안내와 규정 외 임의 할인 거절은 표준 정책대로 바로잡혔습니다.
+- **Q2 분류 오차**: 단순변심 반품 조건과 마이페이지 직접 접수 안내는 정확했지만 처리유형만 `상담원이관`으로 빗나갔습니다.
+- **Q6 정책 누락**: 학습 데이터가 17건으로 가장 적었던 `안내불가` 유형의 타인 주문 조회 문항에서 개인정보 제한을 놓치고 일반 배송 조회로 답했습니다.
 
 ---
 
-**참고문서**
-
-- [MLX LM 공식 README](https://github.com/ml-explore/mlx-lm)
-- [MLX LM LoRA / QLoRA 가이드](https://github.com/ml-explore/mlx-lm/blob/main/mlx_lm/LORA.md)
-
-실습 코드: [GitHub](https://github.com/sangjaeoh/ai-engineering-lab/tree/main/part-02-fine-tuning/step-02-mlx-lora)
+전체 실습 코드: [GitHub](https://github.com/sangjaeoh/ai-engineering-lab/tree/main/part-02-fine-tuning/step-02-mlx-lora)

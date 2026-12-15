@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="368" viewBox="0 0 960 368" role="img" aria-labelledby="title desc">
+  <title id="title">Full Fine-Tuning과 LoRA, QLoRA 학습 구조 비교</title>
+  <desc id="desc">Full Fine-Tuning은 16-bit 원본 가중치 전체와 옵티마이저 상태를 모두 업데이트하고, LoRA는 16-bit 원본 가중치를 고정한 채 1% 미만의 어댑터만 학습하며, QLoRA는 원본 가중치를 4-bit로 양자화해 고정하고 어댑터만 학습하는 구조 비교입니다.</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Outer light canvas -->
+  <rect x="12" y="12" width="936" height="344" rx="12" fill="#FAFBFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="46" class="sans" font-size="20" font-weight="700" fill="#1E293B">Full Fine-Tuning vs LoRA · QLoRA 학습 구조</text>
+  <text x="36" y="70" class="sans" font-size="15" fill="#64748B">수정하는 가중치 범위와 원본 정밀도에 따라 학습 메모리 부담이 달라짐</text>
+
+  <!-- Column 1: Full Fine-Tuning -->
+  <rect x="36" y="88" width="280" height="248" rx="10" fill="#FFFFFF" stroke="#FDBA74" stroke-width="1.5"/>
+  <text x="52" y="118" class="sans" font-size="18" font-weight="700" fill="#C2410C">Full Fine-Tuning</text>
+  <rect x="218" y="99" width="82" height="24" rx="12" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.2"/>
+  <text x="259" y="116" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#C2410C">전체 수정</text>
+
+  <!-- Full FT Inner diagram -->
+  <rect x="52" y="138" width="248" height="70" rx="8" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.4"/>
+  <text x="176" y="168" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#1E293B">원본 가중치 W</text>
+  <text x="176" y="192" text-anchor="middle" class="sans" font-size="15" font-weight="600" fill="#C2410C">16-bit 전체 파라미터 수정</text>
+
+  <rect x="52" y="218" width="248" height="38" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.2"/>
+  <text x="176" y="242" text-anchor="middle" class="sans" font-size="15" fill="#64748B">옵티마이저 상태까지 전부 적재</text>
+
+  <!-- Full FT Summary -->
+  <text x="52" y="290" class="sans" font-size="15" font-weight="700" fill="#C2410C">학습 대상: 파라미터 100%</text>
+  <text x="52" y="314" class="sans" font-size="15" fill="#64748B">메모리 부담이 가장 큼</text>
+
+  <!-- Column 2: LoRA -->
+  <rect x="340" y="88" width="280" height="248" rx="10" fill="#FFFFFF" stroke="#99CBD9" stroke-width="1.8"/>
+  <text x="356" y="118" class="sans" font-size="18" font-weight="700" fill="#2F7D95">LoRA</text>
+  <rect x="506" y="99" width="98" height="24" rx="12" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1.2"/>
+  <text x="555" y="116" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#2F7D95">어댑터 학습</text>
+
+  <!-- LoRA Inner diagram -->
+  <rect x="356" y="138" width="116" height="118" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="414" y="172" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#475569">원본 W</text>
+  <text x="414" y="198" text-anchor="middle" class="mono" font-size="15" fill="#64748B">16-bit</text>
+  <text x="414" y="224" text-anchor="middle" class="sans" font-size="15" fill="#64748B">가중치 고정</text>
+
+  <text x="486" y="203" text-anchor="middle" class="sans" font-size="20" font-weight="700" fill="#94A3B8">+</text>
+
+  <rect x="500" y="138" width="104" height="118" rx="8" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1.5"/>
+  <text x="552" y="172" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#2F7D95">어댑터</text>
+  <text x="552" y="198" text-anchor="middle" class="mono" font-size="15" font-weight="600" fill="#1E293B">A · B</text>
+  <text x="552" y="224" text-anchor="middle" class="sans" font-size="15" font-weight="600" fill="#2F7D95">부분 학습</text>
+
+  <!-- LoRA Summary -->
+  <text x="356" y="290" class="sans" font-size="15" font-weight="700" fill="#2F7D95">학습 대상: 전체의 1% 미만</text>
+  <text x="356" y="314" class="sans" font-size="15" fill="#64748B">원본 유지 · 어댑터만 교체 가능</text>
+
+  <!-- Column 3: QLoRA -->
+  <rect x="644" y="88" width="280" height="248" rx="10" fill="#FFFFFF" stroke="#BBF7D0" stroke-width="1.8"/>
+  <text x="660" y="118" class="sans" font-size="18" font-weight="700" fill="#15803D">QLoRA</text>
+  <rect x="786" y="99" width="122" height="24" rx="12" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1.2"/>
+  <text x="847" y="116" text-anchor="middle" class="mono" font-size="14" font-weight="600" fill="#15803D">4-bit + LoRA</text>
+
+  <!-- QLoRA Inner diagram -->
+  <rect x="660" y="138" width="116" height="118" rx="8" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="5 3"/>
+  <text x="718" y="172" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#475569">원본 W</text>
+  <text x="718" y="198" text-anchor="middle" class="mono" font-size="15" font-weight="600" fill="#15803D">4-bit 압축</text>
+  <text x="718" y="224" text-anchor="middle" class="sans" font-size="15" fill="#64748B">고정 적재</text>
+
+  <text x="790" y="203" text-anchor="middle" class="sans" font-size="20" font-weight="700" fill="#94A3B8">+</text>
+
+  <rect x="804" y="138" width="104" height="118" rx="8" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1.5"/>
+  <text x="856" y="172" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#15803D">어댑터</text>
+  <text x="856" y="198" text-anchor="middle" class="mono" font-size="15" font-weight="600" fill="#1E293B">A · B</text>
+  <text x="856" y="224" text-anchor="middle" class="sans" font-size="15" font-weight="600" fill="#15803D">부분 학습</text>
+
+  <!-- QLoRA Summary -->
+  <text x="660" y="290" class="sans" font-size="15" font-weight="700" fill="#15803D">학습 대상: 전체의 1% 미만</text>
+  <text x="660" y="314" class="sans" font-size="15" fill="#64748B">원본 메모리 약 1/4로 추가 절감</text>
+</svg>

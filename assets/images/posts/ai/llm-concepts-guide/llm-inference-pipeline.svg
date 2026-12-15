@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="312" viewBox="0 0 960 312" role="img" aria-labelledby="title desc">
+  <title id="title">LLM이 답변을 만드는 4단계 흐름</title>
+  <desc id="desc">입력 텍스트가 토큰화, 임베딩, 셀프 어텐션, 다음 토큰 예측의 4단계를 거쳐 처리되며 생성된 토큰이 다시 문맥에 추가되어 종료 토큰이나 최대 토큰 수에 도달할 때까지 반복되는 구조입니다.</desc>
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Outer light canvas -->
+  <rect x="12" y="12" width="936" height="288" rx="12" fill="#FAFBFC" stroke="#E2E8F0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="46" class="sans" font-size="20" font-weight="700" fill="#1E293B">LLM이 답변을 만드는 4단계 흐름</text>
+  <text x="36" y="70" class="sans" font-size="15" fill="#64748B">입력 텍스트를 토큰과 벡터로 바꾼 뒤 문맥 관계를 계산해 다음 토큰을 하나씩 생성</text>
+
+  <!-- Step 1: Tokenization -->
+  <rect x="36" y="88" width="198" height="154" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="52" y="116" class="sans" font-size="17" font-weight="700" fill="#1E293B">1. 토큰화</text>
+  <text x="52" y="142" class="mono" font-size="15" font-weight="600" fill="#2F7D95">Subword → ID</text>
+  <text x="52" y="170" class="sans" font-size="15" fill="#64748B">서브워드 단위로 분할</text>
+  <text x="52" y="194" class="sans" font-size="15" fill="#64748B">정수 토큰 ID로 변환</text>
+  <text x="52" y="218" class="sans" font-size="15" fill="#64748B">한국어는 토큰 소모 큼</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="234" y1="165" x2="257" y2="165" stroke="#2F7D95" stroke-width="2"/>
+  <polygon points="255,160 264,165 255,170" fill="#2F7D95"/>
+
+  <!-- Step 2: Embedding -->
+  <rect x="266" y="88" width="198" height="154" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="282" y="116" class="sans" font-size="17" font-weight="700" fill="#1E293B">2. 임베딩</text>
+  <text x="282" y="142" class="mono" font-size="15" font-weight="600" fill="#2F7D95">ID → Vector</text>
+  <text x="282" y="170" class="sans" font-size="15" fill="#64748B">실수 벡터 공간에 매핑</text>
+  <text x="282" y="194" class="sans" font-size="15" fill="#64748B">유사 의미일수록 인접</text>
+  <text x="282" y="218" class="sans" font-size="15" fill="#64748B">RAG 검색의 기본 원리</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="464" y1="165" x2="487" y2="165" stroke="#2F7D95" stroke-width="2"/>
+  <polygon points="485,160 494,165 485,170" fill="#2F7D95"/>
+
+  <!-- Step 3: Self-Attention -->
+  <rect x="496" y="88" width="198" height="154" rx="10" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1.8"/>
+  <text x="512" y="116" class="sans" font-size="17" font-weight="700" fill="#2F7D95">3. 셀프 어텐션</text>
+  <text x="512" y="142" class="mono" font-size="15" font-weight="600" fill="#1E293B">Context Window</text>
+  <text x="512" y="170" class="sans" font-size="15" fill="#475569">토큰 간 관련도 계산</text>
+  <text x="512" y="194" class="sans" font-size="15" fill="#475569">지시어 · 문맥 파악</text>
+  <text x="512" y="218" class="sans" font-size="15" font-weight="600" fill="#2F7D95">KV 캐시로 연산 재사용</text>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="694" y1="165" x2="717" y2="165" stroke="#2F7D95" stroke-width="2"/>
+  <polygon points="715,160 724,165 715,170" fill="#2F7D95"/>
+
+  <!-- Step 4: Next Token Prediction -->
+  <rect x="726" y="88" width="198" height="154" rx="10" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1.5"/>
+  <text x="742" y="116" class="sans" font-size="17" font-weight="700" fill="#15803D">4. 다음 토큰 예측</text>
+  <text x="742" y="142" class="mono" font-size="15" font-weight="600" fill="#1E293B">Next Token</text>
+  <text x="742" y="170" class="sans" font-size="15" fill="#475569">후보 확률 분포 계산</text>
+  <text x="742" y="194" class="sans" font-size="15" fill="#475569">파라미터로 1개 선택</text>
+  <text x="742" y="218" class="sans" font-size="15" font-weight="600" fill="#15803D">&lt;EOS&gt; 도달 시 종료</text>
+
+  <!-- Autoregressive feedback loop -->
+  <path d="M 825 242 L 825 274 L 365 274 L 365 251" fill="none" stroke="#2F7D95" stroke-width="1.8" stroke-dasharray="6 4"/>
+  <polygon points="360,253 365,244 370,253" fill="#2F7D95"/>
+  <rect x="403" y="260" width="384" height="26" rx="13" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1.2"/>
+  <text x="595" y="278" text-anchor="middle" class="sans" font-size="14" font-weight="600" fill="#2F7D95">생성 토큰을 문맥에 추가해 &lt;EOS&gt; · max_tokens까지 반복</text>
+</svg>
