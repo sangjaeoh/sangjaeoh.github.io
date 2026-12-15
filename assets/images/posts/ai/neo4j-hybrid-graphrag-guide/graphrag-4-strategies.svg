@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="960" height="468" viewBox="0 0 960 468"
+     role="img" aria-labelledby="title desc">
+  <title id="title">GraphRAG 4종 검색·추론 전략 구조 비교</title>
+  <desc id="desc">1번 Vector RAG는 pgvector Top-15 검색 후 CrossEncoder Top-4 리랭킹을 거쳐 서술 근거에 강하지만 멀티홉과 집계에 약합니다. 2번 Vector plus Graph Traversal은 Neo4j entity_embeddings 벡터 검색 후 1~2홉 Cypher 확장으로 관계 경로를 안정 추적하지만 원문 수치가 부족합니다. 3번 Hybrid GraphRAG는 그래프가 찾은 이웃 엔티티로 pgvector를 확장 검색해 경로와 원문 청크를 결합합니다. 4번 Few-shot Text-to-Cypher는 예시 3종으로 Cypher를 생성해 Neo4j에 직접 실행하며 전수 집계에 강하지만 키워드와 스키마에 민감합니다.</desc>
+
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Light editorial canvas -->
+  <rect x="0.5" y="0.5" width="959" height="467" rx="12" fill="#FAFBFC" stroke="#E2E8F0" stroke-width="1"/>
+
+  <!-- Row 1: Vector RAG -->
+  <g id="row-1">
+    <rect x="24" y="20" width="912" height="96" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+    <rect x="38" y="34" width="222" height="68" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="54" y="63" class="sans" font-size="17" font-weight="700" fill="#1E293B">1. Vector RAG</text>
+    <text x="54" y="87" class="sans" font-size="15" fill="#64748B">pgvector + CrossEncoder</text>
+
+    <line x1="260" y1="68" x2="276" y2="68" stroke="#94A3B8" stroke-width="1.8"/>
+    <polygon points="274,63 274,73 284,68" fill="#94A3B8"/>
+
+    <rect x="284" y="34" width="182" height="68" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="375" y="63" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#1E293B">pgvector Top-15</text>
+    <text x="375" y="87" text-anchor="middle" class="sans" font-size="15" fill="#64748B">코사인 유사도 검색</text>
+
+    <line x1="466" y1="68" x2="482" y2="68" stroke="#94A3B8" stroke-width="1.8"/>
+    <polygon points="480,63 480,73 490,68" fill="#94A3B8"/>
+
+    <rect x="490" y="34" width="186" height="68" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="583" y="63" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#1E293B">CrossEncoder 리랭킹</text>
+    <text x="583" y="87" text-anchor="middle" class="sans" font-size="15" fill="#64748B">상위 4청크 선별</text>
+
+    <line x1="676" y1="68" x2="692" y2="68" stroke="#C2410C" stroke-width="1.8"/>
+    <polygon points="690,63 690,73 700,68" fill="#C2410C"/>
+
+    <rect x="700" y="34" width="220" height="68" rx="8" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.2"/>
+    <text x="810" y="63" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#C2410C">서술 근거 정확</text>
+    <text x="810" y="87" text-anchor="middle" class="sans" font-size="15" fill="#7C2D12">멀티홉 · 전체 집계 한계</text>
+  </g>
+
+  <!-- Row 2: Vector + Graph Traversal -->
+  <g id="row-2">
+    <rect x="24" y="130" width="912" height="96" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+    <rect x="38" y="144" width="222" height="68" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="54" y="173" class="sans" font-size="17" font-weight="700" fill="#1E293B">2. Graph Traversal</text>
+    <text x="54" y="197" class="sans" font-size="15" fill="#64748B">VectorCypherRetriever</text>
+
+    <line x1="260" y1="178" x2="276" y2="178" stroke="#94A3B8" stroke-width="1.8"/>
+    <polygon points="274,173 274,183 284,178" fill="#94A3B8"/>
+
+    <rect x="284" y="144" width="182" height="68" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="375" y="173" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#1E293B">Neo4j 벡터 Top-4</text>
+    <text x="375" y="197" text-anchor="middle" class="mono" font-size="14" fill="#64748B">entity_embeddings</text>
+
+    <line x1="466" y1="178" x2="482" y2="178" stroke="#94A3B8" stroke-width="1.8"/>
+    <polygon points="480,173 480,183 490,178" fill="#94A3B8"/>
+
+    <rect x="490" y="144" width="186" height="68" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="583" y="173" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#1E293B">1~2홉 Cypher 확장</text>
+    <text x="583" y="197" text-anchor="middle" class="sans" font-size="15" fill="#64748B">관계 경로·이웃 수집</text>
+
+    <line x1="676" y1="178" x2="692" y2="178" stroke="#94A3B8" stroke-width="1.8"/>
+    <polygon points="690,173 690,183 700,178" fill="#94A3B8"/>
+
+    <rect x="700" y="144" width="220" height="68" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+    <text x="810" y="173" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#1E293B">관계 경로 안정 추적</text>
+    <text x="810" y="197" text-anchor="middle" class="sans" font-size="15" fill="#64748B">원문 수치·조건 부재</text>
+  </g>
+
+  <!-- Row 3: Hybrid GraphRAG (Highlighted) -->
+  <g id="row-3">
+    <rect x="24" y="240" width="912" height="96" rx="10" fill="#FFFFFF" stroke="#2F7D95" stroke-width="1.5"/>
+    <rect x="38" y="254" width="222" height="68" rx="8" fill="#EEF7FA" stroke="#2F7D95" stroke-width="1.5"/>
+    <text x="54" y="283" class="sans" font-size="17" font-weight="700" fill="#1E293B">3. Hybrid GraphRAG</text>
+    <text x="54" y="307" class="sans" font-size="15" font-weight="600" fill="#2F7D95">Graph + pgvector 결합</text>
+
+    <line x1="260" y1="288" x2="276" y2="288" stroke="#2F7D95" stroke-width="1.8"/>
+    <polygon points="274,283 274,293 284,288" fill="#2F7D95"/>
+
+    <rect x="284" y="254" width="182" height="68" rx="8" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1.2"/>
+    <text x="375" y="283" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#1E293B">그래프 이웃 발견</text>
+    <text x="375" y="307" text-anchor="middle" class="sans" font-size="15" fill="#2F7D95">질문 밖 연관 엔티티</text>
+
+    <line x1="466" y1="288" x2="482" y2="288" stroke="#2F7D95" stroke-width="1.8"/>
+    <polygon points="480,283 480,293 490,288" fill="#2F7D95"/>
+
+    <rect x="490" y="254" width="186" height="68" rx="8" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1.2"/>
+    <text x="583" y="283" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#1E293B">pgvector 확장 검색</text>
+    <text x="583" y="307" text-anchor="middle" class="sans" font-size="15" fill="#2F7D95">기본 3 + 확장 2청크</text>
+
+    <line x1="676" y1="288" x2="692" y2="288" stroke="#15803D" stroke-width="1.8"/>
+    <polygon points="690,283 690,293 700,288" fill="#15803D"/>
+
+    <rect x="700" y="254" width="220" height="68" rx="8" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1.5"/>
+    <text x="810" y="283" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#15803D">경로 + 원문 결합</text>
+    <text x="810" y="307" text-anchor="middle" class="sans" font-size="15" fill="#166534">멀티홉 · 세부 조건 대응</text>
+  </g>
+
+  <!-- Row 4: Few-shot Text-to-Cypher -->
+  <g id="row-4">
+    <rect x="24" y="350" width="912" height="96" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+    <rect x="38" y="364" width="222" height="68" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="54" y="393" class="sans" font-size="17" font-weight="700" fill="#1E293B">4. Text-to-Cypher</text>
+    <text x="54" y="417" class="sans" font-size="15" fill="#64748B">GraphCypherQAChain</text>
+
+    <line x1="260" y1="398" x2="276" y2="398" stroke="#94A3B8" stroke-width="1.8"/>
+    <polygon points="274,393 274,403 284,398" fill="#94A3B8"/>
+
+    <rect x="284" y="364" width="182" height="68" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="375" y="393" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#1E293B">Few-shot 3예시</text>
+    <text x="375" y="417" text-anchor="middle" class="sans" font-size="15" fill="#64748B">LLM Cypher 생성</text>
+
+    <line x1="466" y1="398" x2="482" y2="398" stroke="#94A3B8" stroke-width="1.8"/>
+    <polygon points="480,393 480,403 490,398" fill="#94A3B8"/>
+
+    <rect x="490" y="364" width="186" height="68" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="583" y="393" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#1E293B">Neo4j 직접 실행</text>
+    <text x="583" y="417" text-anchor="middle" class="sans" font-size="15" fill="#64748B">COUNT · 목록 집계</text>
+
+    <line x1="676" y1="398" x2="692" y2="398" stroke="#94A3B8" stroke-width="1.8"/>
+    <polygon points="690,393 690,403 700,398" fill="#94A3B8"/>
+
+    <rect x="700" y="364" width="220" height="68" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+    <text x="810" y="393" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#1E293B">전수 집계 강점</text>
+    <text x="810" y="417" text-anchor="middle" class="sans" font-size="15" fill="#64748B">스키마 · 키워드 민감</text>
+  </g>
+</svg>

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="960" height="396" viewBox="0 0 960 396"
+     role="img" aria-labelledby="title desc">
+  <title id="title">모노마켓 3클래스 5관계 온톨로지 스키마와 지식 그래프 구조</title>
+  <desc id="desc">상단 온톨로지 계층은 ontology.yaml에 정의된 PolicyRule과 Category 클래스 및 OVERRIDES, APPLIES_TO, SUBCLASS_OF 관계를 보여줍니다. 하단 인스턴스 계층은 seed_data.yaml의 Product 클래스와 상품 속성을 보여주며, 두 계층은 PolicyRule에서 Product로 향하는 TARGETS와 Product에서 Category로 향하는 IN_CATEGORY 관계로 연결됩니다.</desc>
+
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Light editorial canvas -->
+  <rect x="0.5" y="0.5" width="959" height="395" rx="12" fill="#FAFBFC" stroke="#E2E8F0" stroke-width="1"/>
+
+  <!-- Top Layer: Ontology Schema & Baseline Rules (TBox) -->
+  <g id="ontology-layer">
+    <rect x="24" y="20" width="912" height="172" rx="10" fill="#FFFFFF" stroke="#99CBD9" stroke-width="1.3"/>
+    <rect x="40" y="34" width="96" height="26" rx="6" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1"/>
+    <text x="88" y="52" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#2F7D95">ONTOLOGY</text>
+    <text x="148" y="53" class="sans" font-size="18" font-weight="700" fill="#1E293B">분류 계층 · 상시 정책 (TBox)</text>
+    <text x="918" y="52" text-anchor="end" class="sans" font-size="15" font-weight="600" fill="#2F7D95">3클래스 · 5관계 규약 · 총 22노드 29관계</text>
+
+    <!-- Self-loop: PolicyRule OVERRIDES PolicyRule -->
+    <path d="M 220 106 L 220 78 L 306 78 L 306 98" fill="none" stroke="#C2410C" stroke-width="1.6"/>
+    <polygon points="301,96 311,96 306,106" fill="#C2410C"/>
+    <rect x="209" y="65" width="108" height="24" rx="12" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1"/>
+    <text x="263" y="82" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#C2410C">OVERRIDES</text>
+
+    <!-- Self-loop: Category SUBCLASS_OF Category -->
+    <path d="M 654 106 L 654 78 L 740 78 L 740 98" fill="none" stroke="#2F7D95" stroke-width="1.6"/>
+    <polygon points="735,96 745,96 740,106" fill="#2F7D95"/>
+    <rect x="635" y="65" width="124" height="24" rx="12" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1"/>
+    <text x="697" y="82" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#2F7D95">SUBCLASS_OF</text>
+
+    <!-- Node: PolicyRule -->
+    <rect x="118" y="106" width="290" height="68" rx="8" fill="#EEF7FA" stroke="#2F7D95" stroke-width="1.5"/>
+    <text x="263" y="135" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#1E293B">PolicyRule</text>
+    <text x="263" y="159" text-anchor="middle" class="sans" font-size="15" fill="#2F7D95">출고·반품·불량·프로모션 · 10개</text>
+
+    <!-- Edge: PolicyRule -> Category (APPLIES_TO) -->
+    <line x1="408" y1="140" x2="542" y2="140" stroke="#2F7D95" stroke-width="1.8"/>
+    <polygon points="540,135 540,145 550,140" fill="#2F7D95"/>
+    <text x="480" y="129" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#2F7D95">APPLIES_TO</text>
+
+    <!-- Node: Category -->
+    <rect x="552" y="106" width="290" height="68" rx="8" fill="#EEF7FA" stroke="#2F7D95" stroke-width="1.5"/>
+    <text x="697" y="135" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#1E293B">Category</text>
+    <text x="697" y="159" text-anchor="middle" class="sans" font-size="15" fill="#2F7D95">상품 분류 계층 · 8개</text>
+  </g>
+
+  <!-- Bottom Layer: Product Instances (ABox) -->
+  <g id="instance-layer">
+    <rect x="24" y="254" width="912" height="122" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+    <rect x="40" y="268" width="92" height="26" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+    <text x="86" y="286" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#475569">INSTANCE</text>
+    <text x="142" y="287" class="sans" font-size="17" font-weight="700" fill="#1E293B">상품 인스턴스</text>
+    <text x="918" y="286" text-anchor="end" class="sans" font-size="15" fill="#64748B">seed_data.yaml · 상품 4 · 프로모션 3</text>
+
+    <!-- Node: Product -->
+    <rect x="270" y="290" width="420" height="70" rx="8" fill="#F8FAFC" stroke="#2F7D95" stroke-width="1.5"/>
+    <text x="480" y="320" text-anchor="middle" class="mono" font-size="18" font-weight="700" fill="#1E293B">Product</text>
+    <text x="480" y="344" text-anchor="middle" class="sans" font-size="15" fill="#475569">판매 상품 4개 · 입점사·물류센터·보증 속성 포함</text>
+  </g>
+
+  <!-- Cross-layer Connectors -->
+  <g id="cross-connectors">
+    <!-- PolicyRule -> Product (TARGETS) -->
+    <line x1="340" y1="174" x2="340" y2="280" stroke="#15803D" stroke-width="1.8"/>
+    <polygon points="335,278 345,278 340,288" fill="#15803D"/>
+    <rect x="294" y="211" width="92" height="24" rx="12" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1"/>
+    <text x="340" y="228" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#15803D">TARGETS</text>
+
+    <!-- Product -> Category (IN_CATEGORY) -->
+    <line x1="620" y1="290" x2="620" y2="184" stroke="#2F7D95" stroke-width="1.8"/>
+    <polygon points="615,186 625,186 620,176" fill="#2F7D95"/>
+    <rect x="558" y="211" width="124" height="24" rx="12" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1"/>
+    <text x="620" y="228" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#2F7D95">IN_CATEGORY</text>
+  </g>
+</svg>

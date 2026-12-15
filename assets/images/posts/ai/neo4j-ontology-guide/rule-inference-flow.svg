@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="960" height="464" viewBox="0 0 960 464"
+     role="img" aria-labelledby="title desc">
+  <title id="title">Cypher 카테고리 상속과 정책 덮어쓰기 추론 흐름</title>
+  <desc id="desc">상단 패널은 EFFECTIVE_RULES_CYPHER가 후보 규칙 수집, OVERRIDES 덮어쓰기 제거, 최종 규칙과 덮어쓴 근거 반환의 3단계로 동작하는 흐름을 보여줍니다. 하단 좌측 카드는 MK-200 모노 전기포트가 겨울 홈카페 기획전 우대로 일반 단순변심 반품 규칙을 덮어쓰는 과정을, 하단 우측 카드는 FT-CB12 아티산 원두·콜드브루가 신선식품 카테고리 예외로 일반 반품 규칙을 덮어쓰고 기획전 이후에도 예외를 유지하는 과정을 대조합니다.</desc>
+
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <!-- Light editorial canvas -->
+  <rect x="0.5" y="0.5" width="959" height="463" rx="12" fill="#FAFBFC" stroke="#E2E8F0" stroke-width="1"/>
+
+  <!-- Top Panel: 3-Stage Inference Pipeline -->
+  <g id="inference-pipeline">
+    <rect x="24" y="20" width="912" height="158" rx="10" fill="#FFFFFF" stroke="#99CBD9" stroke-width="1.3"/>
+    <rect x="40" y="34" width="76" height="26" rx="6" fill="#EEF7FA" stroke="#99CBD9" stroke-width="1"/>
+    <text x="78" y="52" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#2F7D95">CYPHER</text>
+    <text x="128" y="53" class="sans" font-size="18" font-weight="700" fill="#1E293B">최종 적용 규칙 추론 3단계</text>
+    <text x="918" y="52" text-anchor="end" class="mono" font-size="15" font-weight="600" fill="#2F7D95">resolve_rules(include_promo=True)</text>
+
+    <!-- Step 1 -->
+    <rect x="40" y="74" width="268" height="86" rx="8" fill="#EEF7FA" stroke="#2F7D95" stroke-width="1.5"/>
+    <text x="174" y="102" text-anchor="middle" class="sans" font-size="17" font-weight="700" fill="#1E293B">1. 후보 규칙 수집</text>
+    <text x="174" y="126" text-anchor="middle" class="mono" font-size="14" font-weight="600" fill="#2F7D95">SUBCLASS_OF*0.. · TARGETS</text>
+    <text x="174" y="149" text-anchor="middle" class="sans" font-size="15" fill="#475569">카테고리 상속 + 상품 지정 규칙 합산</text>
+
+    <line x1="308" y1="117" x2="336" y2="117" stroke="#2F7D95" stroke-width="1.8"/>
+    <polygon points="334,112 334,122 344,117" fill="#2F7D95"/>
+
+    <!-- Step 2 -->
+    <rect x="346" y="74" width="268" height="86" rx="8" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.5"/>
+    <text x="480" y="102" text-anchor="middle" class="sans" font-size="17" font-weight="700" fill="#1E293B">2. 덮어쓰기 제거</text>
+    <text x="480" y="126" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#C2410C">NOT EXISTS { OVERRIDES*1.. }</text>
+    <text x="480" y="149" text-anchor="middle" class="sans" font-size="15" fill="#7C2D12">후보 내 덮어쓰인 상위 규칙 제외</text>
+
+    <line x1="614" y1="117" x2="642" y2="117" stroke="#15803D" stroke-width="1.8"/>
+    <polygon points="640,112 640,122 650,117" fill="#15803D"/>
+
+    <!-- Step 3 -->
+    <rect x="652" y="74" width="268" height="86" rx="8" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1.5"/>
+    <text x="786" y="102" text-anchor="middle" class="sans" font-size="17" font-weight="700" fill="#15803D">3. 최종 규칙 · 근거 반환</text>
+    <text x="786" y="126" text-anchor="middle" class="mono" font-size="14" font-weight="600" fill="#15803D">origin · overridden</text>
+    <text x="786" y="149" text-anchor="middle" class="sans" font-size="15" fill="#166534">적용 출처와 덮어쓴 기본 규칙 반환</text>
+  </g>
+
+  <!-- Bottom Left Card: MK-200 Promo Override -->
+  <g id="mk200-card">
+    <rect x="24" y="198" width="446" height="246" rx="10" fill="#FFFFFF" stroke="#99CBD9" stroke-width="1.3"/>
+    <text x="42" y="228" class="sans" font-size="17" font-weight="700" fill="#1E293B">MK-200 · 모노 전기포트</text>
+    <rect x="354" y="209" width="98" height="26" rx="6" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1"/>
+    <text x="403" y="227" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#15803D">기획전 덮어씀</text>
+    <text x="42" y="254" class="sans" font-size="15" fill="#64748B">분류: 주방가전 → 일반상품 → 전체상품</text>
+
+    <!-- OVERRIDES arched connector -->
+    <path d="M 356 302 L 356 278 L 138 278 L 138 294" fill="none" stroke="#C2410C" stroke-width="1.6"/>
+    <polygon points="133,292 143,292 138,302" fill="#C2410C"/>
+    <rect x="193" y="266" width="108" height="24" rx="12" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1"/>
+    <text x="247" y="283" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#C2410C">OVERRIDES</text>
+
+    <!-- Candidate 1: Base rule (eliminated) -->
+    <rect x="42" y="302" width="192" height="60" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="5 3"/>
+    <text x="138" y="327" text-anchor="middle" class="sans" font-size="16" font-weight="600" fill="#64748B">일반 단순변심 반품</text>
+    <text x="138" y="350" text-anchor="middle" class="sans" font-size="15" fill="#94A3B8">전체상품 상속 · 제외</text>
+
+    <!-- Candidate 2: Promo rule (winner) -->
+    <rect x="260" y="302" width="192" height="60" rx="8" fill="#EEF7FA" stroke="#2F7D95" stroke-width="1.5"/>
+    <text x="356" y="327" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#1E293B">기획전 무료 반품 우대</text>
+    <text x="356" y="350" text-anchor="middle" class="sans" font-size="15" fill="#2F7D95">겨울 홈카페 우대 대상</text>
+
+    <!-- Arrow down to result -->
+    <line x1="356" y1="362" x2="356" y2="376" stroke="#15803D" stroke-width="1.8"/>
+    <polygon points="351,374 361,374 356,384" fill="#15803D"/>
+
+    <!-- Result bar -->
+    <rect x="42" y="384" width="410" height="44" rx="8" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1.3"/>
+    <text x="247" y="412" text-anchor="middle" class="sans" font-size="15" font-weight="700" fill="#15803D">최종 반품: 겨울 홈카페 기획전 무료 반품 우대</text>
+  </g>
+
+  <!-- Bottom Right Card: FT-CB12 Category Exception Kept -->
+  <g id="ftcb12-card">
+    <rect x="490" y="198" width="446" height="246" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+    <text x="508" y="228" class="sans" font-size="17" font-weight="700" fill="#1E293B">FT-CB12 · 아티산 원두·콜드브루</text>
+    <rect x="792" y="209" width="126" height="26" rx="6" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1"/>
+    <text x="855" y="227" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#C2410C">카테고리 예외 유지</text>
+    <text x="508" y="254" class="sans" font-size="15" fill="#64748B">분류: 원두·콜드브루 → 신선식품 → 전체상품</text>
+
+    <!-- OVERRIDES arched connector -->
+    <path d="M 822 302 L 822 278 L 604 278 L 604 294" fill="none" stroke="#C2410C" stroke-width="1.6"/>
+    <polygon points="599,292 609,292 604,302" fill="#C2410C"/>
+    <rect x="659" y="266" width="108" height="24" rx="12" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1"/>
+    <text x="713" y="283" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#C2410C">OVERRIDES</text>
+
+    <!-- Candidate 1: Base rule (eliminated) -->
+    <rect x="508" y="302" width="192" height="60" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="5 3"/>
+    <text x="604" y="327" text-anchor="middle" class="sans" font-size="16" font-weight="600" fill="#64748B">일반 단순변심 반품</text>
+    <text x="604" y="350" text-anchor="middle" class="sans" font-size="15" fill="#94A3B8">전체상품 상속 · 제외</text>
+
+    <!-- Candidate 2: Fresh exception (winner) -->
+    <rect x="726" y="302" width="192" height="60" rx="8" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.5"/>
+    <text x="822" y="327" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#1E293B">신선식품 반품 불가</text>
+    <text x="822" y="350" text-anchor="middle" class="sans" font-size="15" fill="#C2410C">신선식품 예외 · 우대 제외</text>
+
+    <!-- Arrow down to result -->
+    <line x1="822" y1="362" x2="822" y2="376" stroke="#C2410C" stroke-width="1.8"/>
+    <polygon points="817,374 827,374 822,384" fill="#C2410C"/>
+
+    <!-- Result bar -->
+    <rect x="508" y="384" width="410" height="44" rx="8" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.3"/>
+    <text x="713" y="412" text-anchor="middle" class="sans" font-size="15" font-weight="700" fill="#C2410C">최종 반품: 신선식품 단순변심 반품 불가 유지</text>
+  </g>
+</svg>
